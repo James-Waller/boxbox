@@ -83,9 +83,9 @@ Every model is checked against game data and regression-tested against recording
 - **Update check**: the app says when a new release is out
 - **Streaming overlay**: a page made for OBS as a browser source
 
-### 🧬 Data donation
+### 🧬 Shared race data
 
-- **Opt-in data donation** to train the models: off by default, anonymised before upload, and deleted after a stated retention period
+- **Opt-in race data sharing** to train the models: off by default, anonymised before upload, and deleted after a stated retention period
 
 ### 🚀 Releases
 

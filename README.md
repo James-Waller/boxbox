@@ -10,6 +10,10 @@ Built with .NET and React, as one process on your PC.
 
 Early development. There's nothing to install yet. The [roadmap](docs/roadmap.md) shows what comes first.
 
+## 💬 Bugs and ideas
+
+Found a bug or got an idea? Head to [Discussions](https://github.com/James-Waller/boxbox/discussions).
+
 ## 📚 Documentation
 
 - 🏗️ [Architecture](docs/architecture.md): how BoxBox is designed, and why

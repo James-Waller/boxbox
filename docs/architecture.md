@@ -31,11 +31,11 @@ flowchart LR
 
 ## 🧱 One process
 
-The UDP listener, the parsers, the session store, the recorder, SQLite storage, the SignalR hub and the HTTP server all run in one process and talk through in-process calls. The process serves one web client, and each device chooses its mode. There is no native window: launching opens the web client in the default browser, and a second launch opens it again rather than starting another process.
+The UDP listener, the parsers, the session store, the recorder, SQLite storage, the SignalR hub and the HTTP server all run in one process and talk through in-process calls. The process serves one web client, and each device chooses its mode. There is no app window: launching opens the web client in the default browser, and a second launch opens it again rather than starting another process. A tray icon shows BoxBox is running, with Open BoxBox and Quit. The web client can quit BoxBox too, offering first to keep the session in progress. BoxBox only starts at login if the player turns that on.
 
-**Why**: a player installs one thing, with no message broker, database server or containers to run beside it, and the 60Hz path has no network hops or serialisation between components. A browser is needed for tablets anyway, so a native window would be a second user interface for the one screen that already has a browser.
+**Why**: a player installs one thing, with no message broker, database server or containers to run beside it, and the 60Hz path has no network hops or serialisation between components. A browser is needed for tablets anyway, so an app window would be a second user interface for the one screen that already has a browser. The tray icon means BoxBox never runs in the background without the player knowing.
 
-**Trade-off**: with no window to close, quitting goes through the web client.
+**Trade-off**: the tray icon needs a native UI on each OS, which means a cross-platform UI library, such as Avalonia's `TrayIcon`, for one small piece of the app.
 
 ---
 
@@ -49,7 +49,7 @@ C# everywhere for now. C++ arrives later for the simulation core only, built as 
 
 ## 🐧 Cross-platform
 
-Nothing Windows-native: no WPF, WinForms, registry or Windows-only APIs. Everything builds and tests on Linux. Releases go out for Windows first, then Linux, then macOS on demand.
+Nothing Windows-native: no WPF, WinForms, registry or Windows-only APIs, and the tray icon comes from a cross-platform library. Everything builds and tests on Linux. Releases go out for Windows first, then Linux, then macOS on demand.
 
 **Why**: development and CI work on any OS, and one codebase serves every platform. Windows comes first because that is where PC players run the game.
 
@@ -67,9 +67,15 @@ One data file lists the supported games and, for dropped ones, the last release 
 
 ## 🧵 Threading
 
-The live loop comes first: receive, parse, update the session store and push to clients. Simulations run on their own threads at below-normal priority and never hold anything the live loop waits on.
+The order of importance is the game, then the live loop, then simulations.
 
-**Why**: when BoxBox shares a PC with the game, the game's frame rate and the live feed matter more than a simulation finishing sooner.
+- **The live loop** receives, parses, updates the session store and pushes to clients.
+- **Simulations** run on their own worker threads, capped in number by the simulation preset so they never take every core, at the lowest priority. They never hold anything the live loop waits on.
+- **Auto-pause**: when the live loop falls behind, measured by its own backlog of unprocessed packets, simulations pause until it catches up.
+
+**Why**: when BoxBox shares a PC with the game, the game's frame rate and the live feed matter more than a simulation finishing sooner. BoxBox can't reserve cores for the game, because the OS scheduler decides that, so it limits what it takes instead.
+
+**To verify when built**: per-thread priority may have no effect in .NET on Linux, so the thread cap and auto-pause are the levers that work everywhere.
 
 ---
 
@@ -93,8 +99,9 @@ The live loop comes first: receive, parse, update the session store and push to 
 
 ## 📡 Networking
 
-- The UDP listener uses a configurable port.
+- The UDP listener uses a configurable port and receives from every source on it, so a game on the same PC and a console on the network can both send without changing anything.
 - The game sends unicast: to `127.0.0.1` when it runs on the same PC, otherwise to the PC's local network address, which the app shows. Broadcast is not used.
+- Each packet's source address tells BoxBox whether the game is sharing its PC.
 - The HTTP server, which serves the web client and the SignalR hub, listens on the local network so other devices can reach it. It serves plain HTTP.
 - Alerts are in-page, pushed over SignalR: a banner, a colour flash and an optional sound.
 
@@ -120,6 +127,14 @@ Anyone on the local network can open the web client and watch. Changing anything
 The recorder writes every packet it receives to the session's file. Replay reads a file and feeds its packets through the same parser path as the UDP listener, so nothing downstream can tell replay from live. Committed recordings double as test data.
 
 **Why**: the game can't run in CI, and the only faithful test data is the game's own output.
+
+---
+
+## 🗺️ Track data
+
+Each circuit has a committed track file holding its outline in the game's own world coordinates, its corner numbers and names (such as Copse at Silverstone), and which corner numbering it follows. A tool generates the outline from recorded races: the Motion packet carries every car's position, so the AI cars' laps trace the circuit. Corner numbers and names are added to the same file. For a circuit with no file yet, BoxBox traces an outline at run time from the first complete lap.
+
+**Why**: maps are right from the first lap rather than after one, the outline lines up with live positions with no conversion, and corners get a home for the circuit map and distance axes, as they aren't in the game's data. Names live in data rather than code, because some are sponsor names that change.
 
 ---
 

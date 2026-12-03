@@ -2,7 +2,7 @@ body:
   - type: textarea
     id: what-happened
     attributes:
-      label: "🐛 What Happened"
+      label: "🔧 What Happened"
       description: "What you expected, and what happened instead."
     validations:
       required: true

@@ -1,5 +1,5 @@
 ---
-name: "🛠️ Task"
+name: "📋 Job Card"
 about: "Planned work on BoxBox"
 ---
 

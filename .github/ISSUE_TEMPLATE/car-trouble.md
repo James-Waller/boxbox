@@ -1,9 +1,9 @@
 ---
-name: "🐛 Bug"
+name: "🔧 Car Trouble"
 about: "Something in BoxBox isn't working"
 ---
 
-## 🐛 What Happened
+## 🔧 What Happened
 
 <!-- What you expected, and what happened instead. -->
 

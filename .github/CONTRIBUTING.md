@@ -73,7 +73,7 @@ A commit message is the summary line only, with no description. Pull requests sq
 
 ## 🏷️ Issues
 
-Only collaborators can open issues. Everyone else reports bugs in [🔧 Car Trouble](https://github.com/James-Waller/boxbox/discussions/categories/car-trouble) and shares ideas in [🔬 R&D Lab](https://github.com/James-Waller/boxbox/discussions/categories/r-d-lab), and a confirmed report becomes an issue. Issues use the Task or Bug template.
+Only collaborators can open issues. Everyone else reports bugs in [🔧 Car Trouble](https://github.com/James-Waller/boxbox/discussions/categories/car-trouble) and shares ideas in [🔬 R&D Lab](https://github.com/James-Waller/boxbox/discussions/categories/r-d-lab), and a confirmed report becomes an issue. Issues use the Job Card or Car Trouble template.
 
 Every open issue has a size label, describing how much sitting down it needs rather than how long it takes:
 

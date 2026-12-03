@@ -77,7 +77,7 @@ Only collaborators can open issues. Everyone else starts in Discussions, in the 
 
 Every issue gets one type label and one size label. The [Labels](https://github.com/James-Waller/boxbox/labels) page says what each one means and when to use it.
 
-Issue titles are plain English, describing the problem or the work, such as `Lap times freeze after a red flag` or `Show tyre wear on the pit wall`. They don't use Conventional Commits: pull request titles do, as they become the commit message and the release note.
+Issue titles are plain English, describing the problem or the work, such as `Lap times freeze after a red flag` or `Show tyre wear on the pit wall`, rather than Conventional Commits.
 
 ---
 

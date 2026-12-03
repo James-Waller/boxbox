@@ -805,6 +805,8 @@ Position of each car at the start of each lap, for building a position chart. Ma
 
 **Backwards compatibility.** The game supports formats `2025` and `2024` via the UDP options menu.
 
+**UDP Action buttons.** The `BUTN` event reports the controller's buttons, including twelve UDP Action buttons (see [button flags](#button-flags)) that the player can assign to controls in the game, such as wheel buttons.
+
 ### Cars and participants
 
 **Corner order.** Every per-wheel array runs rear left, rear right, front left, front right, including temperatures, pressures, wear and damage. Map indices to physical corners explicitly and test the mapping: a wrong mapping still looks plausible on screen.
@@ -851,9 +853,9 @@ Position of each car at the start of each lap, for building a position chart. Ma
 
 ### Track
 
-**Track outline.** The spec has no track outline. Trace one from the world positions in motion data over the first complete lap by any car, pairing each point with its lap distance by joining motion and lap data on `m_overallFrameIdentifier`. The sector boundaries (`m_sector2LapDistanceStart`, `m_sector3LapDistanceStart`) then find their place on the outline. Until a lap is complete, cars can sit on a generic loop at `m_lapDistance` / `m_trackLength`. Confirm which world axes form the ground plane before drawing.
+**Track outline.** The spec has no track outline, but one can be traced from motion data, which holds every car's world position. A recorded race gives clean laps from the AI cars, in the game's own coordinates. Pair each point with its lap distance by joining motion and lap data on `m_overallFrameIdentifier`, and the sector boundaries (`m_sector2LapDistanceStart`, `m_sector3LapDistanceStart`) find their place on the outline. Motion is only sent while the player is in control, so record while driving. Confirm which world axes form the ground plane before drawing.
 
-**Corners.** Corner positions and numbers are not in the spec. Marshal zones are only a rough proxy: they mark where marshals stand, and they are not numbered. Corners can be derived from telemetry, where braking rises and speed drops, or sourced per circuit.
+**Corners.** Corner positions, numbers and names are not in the spec. Marshal zones are only a rough proxy: they mark where marshals stand, and they are not numbered. BoxBox keeps corners in its own track data instead, as described under Track data in the [architecture](../architecture.md).
 
 ---
 

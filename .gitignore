@@ -1,0 +1,38 @@
+# .NET
+bin/
+obj/
+artifacts/
+publish/
+[Tt]est[Rr]esults/
+*.trx
+coverage*.json
+coverage*.xml
+*.binlog
+BenchmarkDotNet.Artifacts/
+
+# Node and Vite
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.eslintcache
+.vite/
+vite.config.*.timestamp-*
+npm-debug.log*
+
+# Local secrets
+.env
+.env.*
+
+# OS
+.DS_Store
+._*
+Thumbs.db
+[Dd]esktop.ini
+*~
+.directory
+.Trash-*
+
+# Claude Code, personal files only
+.claude/settings.local.json
+CLAUDE.local.md

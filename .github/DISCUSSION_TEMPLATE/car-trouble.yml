@@ -1,0 +1,22 @@
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "🐛 What happened"
+      description: "What you expected, and what happened instead."
+    validations:
+      required: true
+  - type: textarea
+    id: how-to-make-it-happen
+    attributes:
+      label: "🔁 How to make it happen"
+      description: "Steps, as short as possible. Leave it empty if you don't know."
+    validations:
+      required: false
+  - type: textarea
+    id: your-setup
+    attributes:
+      label: "🎮 Your setup"
+      description: "BoxBox version (Settings, About), the game and platform, and whether BoxBox runs on the same PC as the game."
+    validations:
+      required: true

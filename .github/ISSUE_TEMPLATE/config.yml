@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "🔧 Car Trouble"
+    url: https://github.com/James-Waller/boxbox/discussions/categories/car-trouble
+    about: "Found a bug? Report it here first."
+  - name: "🔬 R&D Lab"
+    url: https://github.com/James-Waller/boxbox/discussions/categories/r-d-lab
+    about: "Got an idea for BoxBox? Share it here."

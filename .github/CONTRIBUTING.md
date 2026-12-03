@@ -75,11 +75,9 @@ A commit message is the summary line only, with no description. Pull requests sq
 
 Only collaborators can open issues. Everyone else starts in Discussions, in the categories listed in [Getting Help](SUPPORT.md), and a confirmed report becomes an issue. Issues use the Job Card or Car Trouble template.
 
-Every open issue has a size label, describing how much sitting down it needs rather than how long it takes:
+Every issue gets one type label and one size label. The [Labels](https://github.com/James-Waller/boxbox/labels) page says what each one means and when to use it.
 
-- `size: small`: fits in one short session, such as a docs fix or a one-line change
-- `size: medium`: a proper task that needs dedicated time, but lands as one PR
-- `size: large`: more than one PR's worth; never worked on directly, but broken into small and medium sub-issues first
+Issue titles are plain English, describing the problem or the work, such as `Lap times freeze after a red flag` or `Show tyre wear on the pit wall`, rather than Conventional Commits.
 
 ---
 

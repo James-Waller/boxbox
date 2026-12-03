@@ -1,6 +1,7 @@
 ---
 name: "🔧 Car Trouble"
 about: "Something in BoxBox isn't working"
+labels: "🔧 car trouble"
 ---
 
 ## 🔧 What Happened

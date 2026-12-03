@@ -31,11 +31,11 @@ flowchart LR
 
 ## 🧱 One Process
 
-The UDP listener, the parsers, the session store, the recorder, SQLite storage, the SignalR hub and the HTTP server all run in one process and talk through in-process calls. The process serves one web client, and each device chooses its mode. There is no app window: launching opens the web client in the default browser, and a second launch opens it again rather than starting another process. A tray icon shows BoxBox is running, with Open BoxBox and Quit. The web client can quit BoxBox too, offering first to keep the session in progress. BoxBox only starts at login if the player turns that on.
+The UDP listener, the parsers, the session store, the recorder, SQLite storage, the SignalR hub and the HTTP server all run in one process and talk through in-process calls. The process serves one web client, and each device chooses its mode. There is no app window: launching opens the web client in the default browser. BoxBox runs as a single instance, so a second launch opens the web client again rather than starting another process.
 
-**Why**: a player installs one thing, with no message broker, database server or containers to run beside it, and the 60Hz path has no network hops or serialisation between components. A browser is needed for tablets anyway, so an app window would be a second user interface for the one screen that already has a browser. The tray icon means BoxBox never runs in the background without the player knowing.
+**Why**: a player installs one thing, with no message broker, database server or containers to run beside it, and the 60Hz path has no network hops or serialisation between components. A browser is needed for tablets anyway, so an app window would be a second user interface for the one screen that already has a browser.
 
-**Trade-off**: the tray icon needs a native UI on each OS, which means a cross-platform UI library, such as Avalonia's `TrayIcon`, for one small piece of the app.
+**Trade-off**: with no window, the tray icon in the roadmap's Running and quitting is what shows BoxBox is running. It needs a native UI on each OS, which means a cross-platform UI library, such as Avalonia's `TrayIcon`, for one small piece of the app. GNOME hides tray icons unless an extension is installed, so there the web client's Quit is the fallback.
 
 ---
 

@@ -60,5 +60,5 @@ Always name the remote and the branch, and never push to `main`.
 
 ## 8. Report and Stop
 
-- Show the title in one code block and the body in a four-backtick code block, then the pull request's link.
+- Give the pull request's title, number and link. Don't repeat the body, which the developer reads on GitHub.
 - Stop. Never merge, approve or enable auto-merge on the pull request, with any tool.

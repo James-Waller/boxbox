@@ -1,0 +1,143 @@
+# 🏎️ Contributing to BoxBox
+
+Thanks for taking an interest in BoxBox! This guide covers how changes reach `main`, how releases work, and the conventions for commits, issues, code and writing.
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+---
+
+## 🌿 Branches and Pull Requests
+
+- `main` is the only long-lived branch. Work happens on short-lived branches named `<type>/<short-description>`, using the commit types below, such as `feat/udp-listener` or `docs/troubleshooting`.
+- Keep pull requests focused: one logical change each.
+- Fill in the pull request template, and delete any section that doesn't apply.
+- Pull requests are squash merged, so each lands on `main` as a single commit whose message is the pull request title. Write the title in Conventional Commits form, as it becomes both the commit message and the release note.
+- Mark a breaking change with `!` after the type, as in `feat!: change the recording file format`.
+- Only the maintainer merges.
+- `main` requires verified commits. GitHub signs the squash merge, so commits on your branch don't need signing.
+
+---
+
+## 🚀 Versioning and Releases
+
+BoxBox follows [Semantic Versioning](https://semver.org/), worked out from the type in each merged pull request's title:
+
+| Title | Release |
+|---|---|
+| `fix:` | Patch, such as 0.1.0 to 0.1.1 |
+| `feat:` | Minor, such as 0.1.0 to 0.2.0 |
+| `feat!:` or `fix!:` | Minor while the version is 0.x, major from 1.0 |
+| Any other type | No release |
+
+- Every merged `feat` or `fix` releases. The first release is 0.1.0.
+- The version lives only in the git tag, such as `v0.1.0`. No file in the repo holds it, so there are no version bump commits and nothing to drift out of step.
+- [GitHub Releases](https://github.com/James-Waller/boxbox/releases) is the changelog, built from the pull request titles. There is no CHANGELOG file.
+- Breaking changes bump the minor version before 1.0, so 1.0 stays a deliberate step rather than the side effect of a breaking change.
+
+---
+
+## 📝 Commit Messages
+
+BoxBox follows the [Conventional Commits](https://www.conventionalcommits.org/) specification, for commits and pull request titles alike.
+
+### Format
+
+```
+type: short summary in present tense (max 72 chars)
+
+Optional longer description explaining the why, not the what.
+Wrap at 72 characters.
+```
+
+### Types
+
+| Type | When to use |
+|------|------------|
+| `feat` | New functionality |
+| `fix` | Bug fix |
+| `perf` | Performance improvement |
+| `refactor` | Code change with no behaviour change |
+| `test` | Tests only |
+| `docs` | Documentation only |
+| `ci` | CI/CD workflows and pipeline configuration |
+| `chore` | Maintenance, dependencies, tooling and repo config |
+
+### Rules
+
+- Use **present tense**: "add feature" not "added feature"
+- Keep the summary **under 72 characters**
+- No full stop at the end of the summary line
+
+---
+
+## 🏷️ Issues
+
+Issues are opened by collaborators. Everyone else reports bugs in [🔧 Car Trouble](https://github.com/James-Waller/boxbox/discussions/categories/car-trouble) and shares ideas in [🔬 R&D Lab](https://github.com/James-Waller/boxbox/discussions/categories/r-d-lab), and a confirmed report becomes an issue. Issues use the Task or Bug template.
+
+Every open issue has a size label, describing how much sitting down it needs rather than how long it takes:
+
+- `size: small`: fits in one short session, such as a docs fix or a one-line change
+- `size: medium`: a proper task that needs dedicated time, but lands as one PR
+- `size: large`: more than one PR's worth; never worked on directly, but broken into small and medium sub-issues first
+
+---
+
+## 🎨 Code Standards
+
+### 🔷 C# - Microsoft Conventions
+
+All C# code follows the official **Microsoft C# Coding Conventions**.
+
+📖 Reference: https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions
+
+Key points:
+
+- PascalCase for types, methods, and properties
+- camelCase for local variables and parameters
+- `_camelCase` for private fields (e.g. `_options`, `_channelWriter`)
+- Prefix interfaces with `I`, as in `IPacketParser`
+- Use `var` only when the type is apparent from the right-hand side - specifically `new`, explicit casts, or literal values. Do not use `var` for method call return values
+- Prefer expression-bodied members for simple one-liners
+- Async methods must be suffixed with `Async`
+- Always use explicit access modifiers
+- Use file-scoped namespace declarations - `namespace BoxBox;` not `namespace BoxBox { }`
+- Place `using` directives outside namespace declarations
+- Use string interpolation over concatenation
+- Use `using` statements over `try/finally` for `IDisposable` cleanup
+
+### 🟦 TypeScript / React - Airbnb Style Guide
+
+All web client code follows the **Airbnb JavaScript/TypeScript Style Guide**.
+
+📖 Reference: https://github.com/airbnb/javascript
+
+Key points:
+
+- Functional components only - no class components
+- Props interfaces named `ComponentNameProps`
+- `const` by default, `let` only when reassignment is needed, never `var`
+- Explicit return types on all functions
+- No `any` - use proper types or `unknown`
+- One component per file
+- Named exports preferred over default exports (except page components)
+
+---
+
+## ✍️ Writing, Comments and Files
+
+- Use British English spelling and terminology in comments, docs and UI text. Keep external identifiers as they are (e.g. CSS `color`, library APIs).
+- Do not use em dashes (—). Use a spaced hyphen instead, as in `this - that`.
+- Do not hard-wrap prose in any format (Markdown, HTML, JSX, plain text). Write each paragraph or list item as a single line and let the editor wrap it. Code comments and commit messages are the exception: they follow the formatter and the commit message conventions above.
+- Docs describe what exists. Plans live only in [the architecture](../docs/architecture.md) and [the roadmap](../docs/roadmap.md).
+- Keep docs close to what they describe, and update the relevant README when behaviour changes.
+- Give every fact one home, and link to it from anywhere else rather than repeating it.
+- State rules in docs and point to the file that holds a list, naming the file and, where it helps, the constant or section. Do not copy lists that live in code or config, such as test values or enum members, as copies go stale.
+- Comment only what a name, a test name or a named constant can't carry, such as why a value is what it is or why the obvious approach is wrong. No comments that restate the code or narrate the working.
+- Committed Claude Code files, such as `CLAUDE.md` and anything in `.claude/`, call the person working on BoxBox "the developer", never a name or "the user".
+- YAML files use `.yaml`, never `.yml`. The exception is files whose name GitHub fixes, such as `.github/ISSUE_TEMPLATE/config.yml` and the discussion forms in `.github/DISCUSSION_TEMPLATE/`.
+
+---
+
+## 🔐 Security
+
+If you discover a security vulnerability, please follow the process in [SECURITY.md](SECURITY.md) rather than opening a public issue or discussion.

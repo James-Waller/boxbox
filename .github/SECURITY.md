@@ -28,10 +28,11 @@ Report them privately through GitHub's private vulnerability reporting:
 
 ## What to Expect
 
-- **Acknowledgement** within a week of your report
-- **Assessment** of the severity and impact
-- **A resolution timeline** once the issue is understood
-- **Credit** in the release notes once it is fixed, if you'd like it
+BoxBox is a volunteer project, so reports are handled on a best-effort basis, with no guaranteed response time. Each report is:
+
+- **Acknowledged** as soon as it's seen
+- **Assessed** for severity and impact
+- **Credited** in the release notes once it is fixed, if you'd like that
 
 ---
 

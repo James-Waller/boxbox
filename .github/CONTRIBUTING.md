@@ -43,11 +43,10 @@ BoxBox follows the [Conventional Commits](https://www.conventionalcommits.org/) 
 ### Format
 
 ```
-type: short summary in present tense (max 72 chars)
-
-Optional longer description explaining the why, not the what.
-Wrap at 72 characters.
+type: short summary in present tense
 ```
+
+A commit message is the summary line only, with no description. Pull requests squash merge with the title as the message and a blank body, so branch commit messages don't reach `main`, and the pull request description is where the why lives.
 
 ### Types
 
@@ -96,7 +95,7 @@ Key points:
 - camelCase for local variables and parameters
 - `_camelCase` for private fields (e.g. `_options`, `_channelWriter`)
 - Prefix interfaces with `I`, as in `IPacketParser`
-- Use `var` only when the type is apparent from the right-hand side - specifically `new`, explicit casts, or literal values. Do not use `var` for method call return values
+- Write types explicitly, with target-typed `new()` when the type is on the left, as in `List<Lap> laps = new();`. Use `var` only where a type can't be written, such as an anonymous type
 - Prefer expression-bodied members for simple one-liners
 - Async methods must be suffixed with `Async`
 - Always use explicit access modifiers
@@ -105,13 +104,11 @@ Key points:
 - Use string interpolation over concatenation
 - Use `using` statements over `try/finally` for `IDisposable` cleanup
 
-### 🟦 TypeScript / React - Airbnb Style Guide
+### 🟦 TypeScript / React
 
-All web client code follows the **Airbnb JavaScript/TypeScript Style Guide**.
+Web client code follows the rules of its tools: [typescript-eslint](https://typescript-eslint.io/)'s configs, React's [Rules of React](https://react.dev/reference/rules) and [Prettier](https://prettier.io/) for formatting.
 
-📖 Reference: https://github.com/airbnb/javascript
-
-Key points:
+On top of those:
 
 - Functional components only - no class components
 - Props interfaces named `ComponentNameProps`

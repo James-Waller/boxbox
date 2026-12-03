@@ -1,0 +1,22 @@
+body:
+  - type: textarea
+    id: what-youre-trying-to-do
+    attributes:
+      label: "🎯 What You're Trying to Do"
+      description: "What you want BoxBox to do, and where you're stuck."
+    validations:
+      required: true
+  - type: textarea
+    id: what-youve-tried
+    attributes:
+      label: "🧰 What You've Tried"
+      description: "Anything you've already tried, and what happened. Leave it empty if you haven't tried anything yet."
+    validations:
+      required: false
+  - type: textarea
+    id: your-setup
+    attributes:
+      label: "🎮 Your Setup"
+      description: "BoxBox version (Settings, About), the game and platform, and whether BoxBox runs on the same PC as the game."
+    validations:
+      required: true

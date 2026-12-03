@@ -1,0 +1,149 @@
+# 🏗️ BoxBox - Architecture
+
+> 🚦 The design below is decided and implementation is starting. See the [roadmap](roadmap.md) for what comes first.
+
+## 🗺️ Overview
+
+BoxBox is one .NET 10 process on the player's PC. It receives the game's UDP telemetry, parses it into BoxBox's own model, keeps the live session in memory, records it to disk and serves a React web client to any browser on the local network, pushing live updates over SignalR.
+
+```mermaid
+flowchart LR
+    GAME["🎮 Game"] -- "UDP" --> LISTENER
+
+    subgraph APP["BoxBox process (.NET 10)"]
+        LISTENER["UDP listener"] --> PARSER["Parser for the packet format"]
+        LISTENER --> RECORDER["Recorder"]
+        REPLAY["Replay"] --> PARSER
+        PARSER --> STORE["Session store"]
+        STORE --> HUB["SignalR hub"]
+        STORE --> DB[("SQLite")]
+        STORE -.-> SIMS["Simulations (later)"]
+        HTTP["HTTP server"]
+    end
+
+    RECORDER --> FILES[("Session files")]
+    FILES --> REPLAY
+    HUB --> BROWSERS["📱 Browsers on the network"]
+    HTTP -- "web client" --> BROWSERS
+```
+
+---
+
+## 🧱 One Process
+
+The UDP listener, the parsers, the session store, the recorder, SQLite storage, the SignalR hub and the HTTP server all run in one process and talk through in-process calls. The process serves one web client, and each device chooses its mode. There is no app window: launching opens the web client in the default browser, and a second launch opens it again rather than starting another process. A tray icon shows BoxBox is running, with Open BoxBox and Quit. The web client can quit BoxBox too, offering first to keep the session in progress. BoxBox only starts at login if the player turns that on.
+
+**Why**: a player installs one thing, with no message broker, database server or containers to run beside it, and the 60Hz path has no network hops or serialisation between components. A browser is needed for tablets anyway, so an app window would be a second user interface for the one screen that already has a browser. The tray icon means BoxBox never runs in the background without the player knowing.
+
+**Trade-off**: the tray icon needs a native UI on each OS, which means a cross-platform UI library, such as Avalonia's `TrayIcon`, for one small piece of the app.
+
+---
+
+## 🔤 Languages
+
+C# everywhere for now. C++ arrives later for the simulation core only, built as a native library and called from C# through `[LibraryImport]`. The core is pure: no I/O, no threads and no global state. C# passes data in and gets results back.
+
+**Why**: one language keeps the first milestone simple, and parsing and serving telemetry at 60Hz doesn't need C++. Simulations are numeric loops run many times over, where C++ gives control of memory layout and SIMD. `[LibraryImport]` generates the marshalling code at compile time, so it works with trimming and native AOT, unlike `[DllImport]`, which marshals at run time. A pure core leaves threads, cancellation and I/O to C#, so the boundary is plain data with no callbacks or shared lifetimes, and the core can be tested on its own.
+
+---
+
+## 🐧 Cross-platform
+
+Nothing Windows-native: no WPF, WinForms, registry or Windows-only APIs, and the tray icon comes from a cross-platform library. Everything builds and tests on Linux. Releases go out for Windows first, then Linux, then macOS on demand.
+
+**Why**: development and CI work on any OS, and one codebase serves every platform. Windows comes first because that is where PC players run the game.
+
+---
+
+## 🎮 Game Versions
+
+Each packet format, given by `m_packetFormat` in every packet's header, has its own parser, which maps into BoxBox's own model. Nothing past the parser reads packet structures. Recordings keep their packet format and replay through the parser for that format.
+
+One data file lists the supported games and, for dropped ones, the last release that supported them. The app and the website both read it.
+
+**Why**: a new game adds a parser rather than changing an existing one, so supporting a new game doesn't drop an old one, and old recordings stay readable. With one data file, the app and the website can't disagree about what is supported.
+
+---
+
+## 🧵 Threading
+
+The order of importance is the game, then the live loop, then simulations.
+
+- **The live loop** receives, parses, updates the session store and pushes to clients.
+- **Simulations** run on their own worker threads, capped in number by the simulation preset so they never take every core, at the lowest priority. They never hold anything the live loop waits on.
+- **Auto-pause**: when the live loop falls behind, measured by its own backlog of unprocessed packets, simulations pause until it catches up.
+
+**Why**: when BoxBox shares a PC with the game, the game's frame rate and the live feed matter more than a simulation finishing sooner. BoxBox can't reserve cores for the game, because the OS scheduler decides that, so it limits what it takes instead.
+
+**To verify when built**: per-thread priority may have no effect in .NET on Linux, so the thread cap and auto-pause are the levers that work everywhere.
+
+---
+
+## 💾 Storage
+
+- **SQLite** holds the session index, lap summaries and settings. Lap summaries are always kept.
+- **Full telemetry** is recorded as the raw packets, compressed, one file per session. Identity data from the participants packet is stored apart from the telemetry.
+- **The current session** buffers to a temporary file, which is deleted when the next session starts unless the player keeps it.
+- **Memory** holds full detail only for recent laps.
+
+**Why**:
+
+- SQLite is embedded and keeps everything in one file, with no server to install.
+- Lap summaries are small, and they are what history and lap review need most.
+- Raw packets are compact, can be parsed again when a parser improves, and are exactly what replay and tests read.
+- Player names are personal data, often other people's from online lobbies. Keeping identity apart means a recording can be exported, shared or committed as test data without them.
+- Full telemetry for a race is large, so it is kept only when asked for.
+- Bounding memory stops a long race growing without limit.
+
+---
+
+## 📡 Networking
+
+- The UDP listener uses a configurable port and receives from every source on it, so a game on the same PC and a console on the network can both send without changing anything.
+- The game sends unicast: to `127.0.0.1` when it runs on the same PC, otherwise to the PC's local network address, which the app shows. Broadcast is not used.
+- Each packet's source address tells BoxBox whether the game is sharing its PC.
+- The HTTP server, which serves the web client and the SignalR hub, listens on the local network so other devices can reach it. It serves plain HTTP.
+- Alerts are in-page, pushed over SignalR: a banner, a colour flash and an optional sound.
+
+**Why**:
+
+- On the same PC, loopback keeps telemetry off the Wi-Fi entirely.
+- Broadcast sends every packet to every device on the network at up to 60Hz; unicast reaches only BoxBox.
+- A configurable port avoids clashes with other telemetry tools.
+- A home network has no certificate for HTTPS, and browsers allow system notifications and screen wake lock only in a secure context, so alerts have to live in the page.
+
+---
+
+## 🔐 Pairing
+
+Anyone on the local network can open the web client and watch. Changing anything, such as settings or recordings, needs a pairing token, which a device receives when it pairs through the QR code the app shows. The server checks the token on every action that changes state.
+
+**Trade-off**: the token travels over plain HTTP, so anything that can read traffic on the network can copy it. Pairing stops a guest on the sofa from changing things; it does not stop a hostile device on the network. That fits a home network, and BoxBox is not meant to be reachable beyond one. See the [security policy](../.github/SECURITY.md) for what counts as a vulnerability.
+
+---
+
+## ⏺️ Record and Replay
+
+The recorder writes every packet it receives to the session's file. Replay reads a file and feeds its packets through the same parser path as the UDP listener, so nothing downstream can tell replay from live. Committed recordings double as test data.
+
+**Why**: the game can't run in CI, and the only faithful test data is the game's own output.
+
+---
+
+## 🗺️ Track Data
+
+Each circuit has a committed track file holding its outline in the game's own world coordinates, its corner numbers and names (such as Copse at Silverstone), and which corner numbering it follows. A tool generates the outline from recorded races: the Motion packet carries every car's position, so the AI cars' laps trace the circuit. Corner numbers and names are added to the same file. For a circuit with no file yet, BoxBox traces an outline at run time from the first complete lap.
+
+**Why**: maps are right from the first lap rather than after one, the outline lines up with live positions with no conversion, and corners get a home for the circuit map and distance axes, as they aren't in the game's data. Names live in data rather than code, because some are sponsor names that change.
+
+---
+
+## 🌍 Website
+
+The website, boxboxhq.racing, is built from `site/` in this repo.
+
+---
+
+## 🌿 Git, Versioning and Releases
+
+See [Contributing](../.github/CONTRIBUTING.md).

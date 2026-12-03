@@ -1,2 +1,32 @@
-# boxbox
-🏎️ Box box. The race strategy engine that never needs a second call.
+# 🏎️ BoxBox
+
+**Box box. Your race, live on every screen in the house.**
+
+BoxBox is one app for F1 game players. It receives the game's telemetry on your PC and serves a live dashboard to any browser on your network, so a tablet beside the wheel or a friend on the sofa can follow the race. It records your sessions so you can review your laps afterwards, and later it will run strategy and car simulations away from the live action.
+
+Built with .NET and React, as one process on your PC.
+
+## 🚧 Status
+
+Early development. There's nothing to install yet. The [roadmap](docs/roadmap.md) shows what comes first.
+
+## 💬 Bugs and Ideas
+
+Got a question, found a bug or have an idea? [Getting Help](.github/SUPPORT.md) shows where each one goes in Discussions.
+
+## 📚 Documentation
+
+- 🏗️ [Architecture](docs/architecture.md): how BoxBox is designed, and why
+- 🗺️ [Roadmap](docs/roadmap.md): the current milestone and what comes after
+- 🤝 [Contributing](.github/CONTRIBUTING.md): branches, releases, commit conventions and code standards
+- 🔐 [Security](.github/SECURITY.md): how to report a vulnerability
+- 🧭 [Code of Conduct](.github/CODE_OF_CONDUCT.md)
+- 📡 [Specifications](docs/specs/README.md): the game telemetry formats BoxBox parses
+
+## 📄 Licence
+
+GPL-3.0. See [LICENSE](LICENSE).
+
+## 🧑‍⚖️ Legal
+
+BoxBox is an unofficial project. It is not affiliated with, endorsed by or associated with Electronic Arts, Formula 1 or the FIA. F1 and related marks belong to their owners and are used here only to identify the game and the sport BoxBox reads data from.

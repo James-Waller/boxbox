@@ -53,10 +53,10 @@ Always name the remote and the branch, and never push to `main`.
 
 ## 7. Open or Update the Pull Request
 
-- Write the body to a temporary file outside the repository.
+- Write the title and the body to two temporary files outside the repository, with no trailing newline after the title, so quotes and apostrophes need no escaping.
 - Look for an open pull request from the branch: `gh api 'repos/{owner}/{repo}/pulls?head={owner}:<branch>&state=open' --jq '.[] | {number, html_url}'`.
-- If there is none, create it: `gh api repos/{owner}/{repo}/pulls -f title='<title>' -f head='<branch>' -f base=main -F body=@<file>`.
-- If there is one, update it: `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -f title='<title>' -F body=@<file>`.
+- If there is none, create it: `gh api repos/{owner}/{repo}/pulls -F title=@<title file> -f head='<branch>' -f base=main -F body=@<body file>`.
+- If there is one, update it: `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F title=@<title file> -F body=@<body file>`.
 
 ## 8. Report and Stop
 

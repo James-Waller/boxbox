@@ -9,6 +9,7 @@
 - Branch from `main` as Contributing describes, then commit and push on that branch freely. The pull request is where the developer reviews.
 - Open a pull request when the developer asks, using `/pr`.
 - Never merge, approve or enable auto-merge on a pull request, and never change rulesets, branch protection or repository settings. Only the developer does those.
+- Never create or push tags, or create releases. Only the developer does those.
 - After a rebase, push with `--force-with-lease`, never `--force`. Never bypass hooks with `--no-verify`.
 
 ## GitHub

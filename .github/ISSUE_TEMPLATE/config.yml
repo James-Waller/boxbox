@@ -3,6 +3,9 @@ contact_links:
   - name: "🔧 Car Trouble"
     url: https://github.com/James-Waller/boxbox/discussions/categories/car-trouble
     about: "Found a bug? Report it here first."
+  - name: "🎧 Pit Lane Help"
+    url: https://github.com/James-Waller/boxbox/discussions/categories/pit-lane-help
+    about: "Got a question or stuck setting up? Ask here."
   - name: "🔬 R&D Lab"
     url: https://github.com/James-Waller/boxbox/discussions/categories/r-d-lab
     about: "Got an idea for BoxBox? Share it here."

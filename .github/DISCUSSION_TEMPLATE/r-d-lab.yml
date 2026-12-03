@@ -1,0 +1,27 @@
+body:
+  - type: textarea
+    id: the-problem-or-wish
+    attributes:
+      label: "💡 The Problem or Wish"
+      description: "What's missing or annoying, and when it gets in your way. Describe the problem rather than a solution, so there's room to find the best one."
+    validations:
+      required: true
+  - type: dropdown
+    id: which-mode
+    attributes:
+      label: "🧭 Which Mode"
+      description: "Where in BoxBox this would help."
+      options:
+        - Driving
+        - Pit Wall
+        - Factory
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: anything-else
+    attributes:
+      label: "📝 Anything Else"
+      description: "Screenshots, examples from other tools, or anything else that helps."
+    validations:
+      required: false

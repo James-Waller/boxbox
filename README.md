@@ -12,7 +12,7 @@ Early development. There's nothing to install yet. The [roadmap](docs/roadmap.md
 
 ## 💬 Bugs and Ideas
 
-Found a bug or got an idea? Head to [Discussions](https://github.com/James-Waller/boxbox/discussions).
+Got a question, found a bug or have an idea? [Getting Help](.github/SUPPORT.md) shows where each one goes in Discussions.
 
 ## 📚 Documentation
 

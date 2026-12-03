@@ -2,7 +2,7 @@
 
 Thanks for taking an interest in BoxBox! This guide covers how changes reach `main`, how releases work, and the conventions for commits, issues, code and writing.
 
-Issues and pull requests come from collaborators only, and GitHub enforces that. Everyone else is welcome in [Discussions](https://github.com/James-Waller/boxbox/discussions), where bug reports and ideas start.
+Issues and pull requests come from collaborators only, and GitHub enforces that. Everyone else is welcome in [Discussions](https://github.com/James-Waller/boxbox/discussions), where questions, bug reports and ideas start.
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -73,7 +73,7 @@ A commit message is the summary line only, with no description. Pull requests sq
 
 ## 🏷️ Issues
 
-Only collaborators can open issues. Everyone else reports bugs in [🔧 Car Trouble](https://github.com/James-Waller/boxbox/discussions/categories/car-trouble) and shares ideas in [🔬 R&D Lab](https://github.com/James-Waller/boxbox/discussions/categories/r-d-lab), and a confirmed report becomes an issue. Issues use the Job Card or Car Trouble template.
+Only collaborators can open issues. Everyone else starts in Discussions, in the categories listed in [Getting Help](SUPPORT.md), and a confirmed report becomes an issue. Issues use the Job Card or Car Trouble template.
 
 Every open issue has a size label, describing how much sitting down it needs rather than how long it takes:
 

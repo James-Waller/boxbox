@@ -52,7 +52,7 @@ A commit message is the summary line only, with no description. Pull requests sq
 
 ### Types
 
-| Type | When to use |
+| Type | When to Use |
 |------|------------|
 | `feat` | New functionality |
 | `fix` | Bug fix |
@@ -125,6 +125,7 @@ On top of those:
 ## ✍️ Writing, Comments and Files
 
 - Use British English spelling and terminology in comments, docs and UI text. Keep external identifiers as they are (e.g. CSS `color`, library APIs).
+- Headings, table headers and form field labels use Title Case, with short joining words such as and, of, the, to, in and for in lower case unless they come first, as in `How to Make It Happen`. Commit messages, pull request titles and labels keep their own conventions.
 - Do not use em dashes (—). Use a spaced hyphen instead, as in `this - that`.
 - Do not hard-wrap prose in any format (Markdown, HTML, JSX, plain text). Write each paragraph or list item as a single line and let the editor wrap it. Code comments and commit messages are the exception: they follow the formatter and the commit message conventions above.
 - Docs describe what exists. Plans live only in [the architecture](../docs/architecture.md) and [the roadmap](../docs/roadmap.md).

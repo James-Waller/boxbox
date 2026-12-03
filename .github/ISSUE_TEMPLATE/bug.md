@@ -3,14 +3,14 @@ name: "🐛 Bug"
 about: "Something in BoxBox isn't working"
 ---
 
-## 🐛 What happened
+## 🐛 What Happened
 
 <!-- What you expected, and what happened instead. -->
 
-## 🔁 How to make it happen
+## 🔁 How to Make It Happen
 
 <!-- Steps, as short as possible. -->
 
-## 🎮 Your setup
+## 🎮 Your Setup
 
 <!-- BoxBox version (Settings, About), the game and platform, and whether BoxBox runs on the same PC as the game. -->

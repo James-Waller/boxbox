@@ -4,7 +4,7 @@ Reference summary of EA's UDP output for the 2026 Season Pack (packet format `20
 
 > Provided under licence from EA for reference purposes only. EA make no representations or warranties about the accuracy or reliability of the information for any specific purpose.
 
-## Quick facts
+## Quick Facts
 
 | | |
 |---|---|
@@ -59,7 +59,7 @@ Packets at menu rate are sent together on the same frame. Frame 1 carries sessio
 | `cs_maxActiveAeroZonesPerLap` | 8 |
 | `cs_maxDRSZonesPerLap` | 4 |
 
-## Packet header
+## Packet Header
 
 Present on every packet.
 
@@ -296,9 +296,9 @@ Physics data for all cars.
 | `m_eventStringCode[4]` | uint8 | - | Four character code, see below |
 | `m_eventDetails` | EventDataDetails | - | Union, interpret by code |
 
-### Event codes
+### Event Codes
 
-| Code | Event | Detail struct |
+| Code | Event | Detail Struct |
 |---|---|---|
 | `SSTA` | Session started | none |
 | `SEND` | Session ended | none |
@@ -787,9 +787,9 @@ Position of each car at the start of each lap, for building a position chart. Ma
 
 ---
 
-## Implementation notes
+## Implementation Notes
 
-### Packets and values
+### Packets and Values
 
 **Array counts.** Arrays are fixed size regardless of content. Use the paired count field (`m_numLaps`, `m_numMarshalZones`, `m_numActiveCars`, `m_numTyreStints` and so on) rather than reading the whole array.
 
@@ -807,7 +807,7 @@ Position of each car at the start of each lap, for building a position chart. Ma
 
 **UDP Action buttons.** The `BUTN` event reports the controller's buttons, including twelve UDP Action buttons (see [button flags](#button-flags)) that the player can assign to controls in the game, such as wheel buttons.
 
-### Cars and participants
+### Cars and Participants
 
 **Corner order.** Every per-wheel array runs rear left, rear right, front left, front right, including temperatures, pressures, wear and damage. Map indices to physical corners explicitly and test the mapping: a wrong mapping still looks plausible on screen.
 
@@ -819,13 +819,13 @@ Position of each car at the start of each lap, for building a position chart. Ma
 
 **Restricted telemetry.** When a player's setting is restricted, the fields below read zero for that car. You always see your own car. `m_yourTelemetry` in participants flags restricted cars up front, so treat their zeroed fields as unavailable rather than as an empty tank or an undamaged tyre.
 
-| Packet | Zeroed fields |
+| Packet | Zeroed Fields |
 |---|---|
 | Car Status | `m_fuelInTank`, `m_fuelCapacity`, `m_fuelMix`, `m_fuelRemainingLaps`, `m_frontBrakeBias`, `m_ersDeployMode`, `m_ersStoreEnergy`, `m_ersDeployedThisLap`, `m_ersHarvestedThisLapMGUK`, `m_ersHarvestedThisLapMGUH`, `m_enginePowerICE`, `m_enginePowerMGUK` |
 | Car Damage | All wing, floor, diffuser, sidepod, engine and gearbox damage, `m_tyresWear`, `m_tyresDamage`, `m_brakesDamage`, `m_drsFault`, all engine wear fields |
 | Tyre Sets | All data for the player car |
 
-### Laps and sectors
+### Laps and Sectors
 
 **Field swap warning.** Community reports suggest `m_gridPosition` and `m_driverStatus` in `LapData` may be swapped in the actual game output versus the spec. Verify empirically before trusting either.
 
@@ -861,7 +861,7 @@ Position of each car at the start of each lap, for building a position chart. Ma
 
 ## Appendices
 
-### Session types
+### Session Types
 
 | ID | Type | ID | Type |
 |---|---|---|---|
@@ -885,7 +885,7 @@ Position of each car at the start of each lap, for building a position chart. Ma
 | 2 | Time Trial |
 | 12 | Elimination |
 
-### Game modes
+### Game Modes
 
 | ID | Mode | ID | Mode |
 |---|---|---|---|
@@ -898,7 +898,7 @@ Position of each car at the start of each lap, for building a position chart. Ma
 | 27 | My Team Career '25 | | |
 | 28 | Driver Career '25 | | |
 
-### Surface types
+### Surface Types
 
 | ID | Surface | ID | Surface |
 |---|---|---|---|
@@ -1028,7 +1028,7 @@ F2 2026: 489 Art GP, 490 Campos, 491 Rodin Motorsport, 492 AIX Racing, 493 DAMS,
 | 29 | German | 59 | Pakistani | 90 | Filipino |
 | 30 | Ghanaian | 60 | Panamanian | | |
 
-### Penalty types
+### Penalty Types
 
 | ID | Penalty | ID | Penalty |
 |---|---|---|---|
@@ -1042,7 +1042,7 @@ F2 2026: 489 Art GP, 490 Campos, 491 Rodin Motorsport, 492 AIX Racing, 493 DAMS,
 | 7 | Removed from formation lap | 16 | Retired |
 | 8 | Parked too long timer | 17 | Black flag timer |
 
-### Infringement types
+### Infringement Types
 
 | ID | Infringement | ID | Infringement |
 |---|---|---|---|
@@ -1075,7 +1075,7 @@ F2 2026: 489 Art GP, 490 Campos, 491 Rodin Motorsport, 492 AIX Racing, 493 DAMS,
 | 26 | Lap invalidated running wide | 54 | Attribute assigned |
 | 27 | Corner cutting ran wide gained time minor | | |
 
-### Button flags
+### Button Flags
 
 Logical AND with `buttonStatus` from the `BUTN` event.
 

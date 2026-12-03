@@ -1,4 +1,4 @@
-## 📦 What's in the box
+## 📦 What's in the Box
 
 <!-- One or two sentences: what changed and why. No file-by-file list, the diff shows that. -->
 

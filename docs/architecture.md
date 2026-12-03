@@ -29,7 +29,7 @@ flowchart LR
 
 ---
 
-## 🧱 One process
+## 🧱 One Process
 
 The UDP listener, the parsers, the session store, the recorder, SQLite storage, the SignalR hub and the HTTP server all run in one process and talk through in-process calls. The process serves one web client, and each device chooses its mode. There is no app window: launching opens the web client in the default browser, and a second launch opens it again rather than starting another process. A tray icon shows BoxBox is running, with Open BoxBox and Quit. The web client can quit BoxBox too, offering first to keep the session in progress. BoxBox only starts at login if the player turns that on.
 
@@ -55,7 +55,7 @@ Nothing Windows-native: no WPF, WinForms, registry or Windows-only APIs, and the
 
 ---
 
-## 🎮 Game versions
+## 🎮 Game Versions
 
 Each packet format, given by `m_packetFormat` in every packet's header, has its own parser, which maps into BoxBox's own model. Nothing past the parser reads packet structures. Recordings keep their packet format and replay through the parser for that format.
 
@@ -122,7 +122,7 @@ Anyone on the local network can open the web client and watch. Changing anything
 
 ---
 
-## ⏺️ Record and replay
+## ⏺️ Record and Replay
 
 The recorder writes every packet it receives to the session's file. Replay reads a file and feeds its packets through the same parser path as the UDP listener, so nothing downstream can tell replay from live. Committed recordings double as test data.
 
@@ -130,7 +130,7 @@ The recorder writes every packet it receives to the session's file. Replay reads
 
 ---
 
-## 🗺️ Track data
+## 🗺️ Track Data
 
 Each circuit has a committed track file holding its outline in the game's own world coordinates, its corner numbers and names (such as Copse at Silverstone), and which corner numbering it follows. A tool generates the outline from recorded races: the Motion packet carries every car's position, so the AI cars' laps trace the circuit. Corner numbers and names are added to the same file. For a circuit with no file yet, BoxBox traces an outline at run time from the first complete lap.
 
@@ -144,6 +144,6 @@ The website, boxboxhq.racing, is built from `site/` in this repo.
 
 ---
 
-## 🌿 Git, versioning and releases
+## 🌿 Git, Versioning and Releases
 
 See [Contributing](../.github/CONTRIBUTING.md).

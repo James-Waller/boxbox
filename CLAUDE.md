@@ -27,6 +27,10 @@
 - `docs/architecture.md` and `docs/roadmap.md` describe much that isn't built yet. Never assume a component, file, API or dependency exists because a doc mentions it: check the code, and ask if it can't be verified.
 - Before calling a doc reference stale, resolve its path from the file that contains it.
 
+## Building and Testing
+
+- Never start the app in the foreground, as with `dotnet run`: it serves until stopped and never exits. Build and test instead, with the commands in Contributing.
+
 ## Refactoring
 
 - Before a non-trivial refactor, show the proposed change as diffs, with where each piece is called from, then ask the developer for a decision.

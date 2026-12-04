@@ -1,10 +1,41 @@
 # 🏎️ Contributing to BoxBox
 
-Thanks for taking an interest in BoxBox! This guide covers how changes reach `main`, how releases work, and the conventions for commits, issues, code and writing.
+Thanks for taking an interest in BoxBox! This guide covers how to build and test BoxBox, how changes reach `main`, how releases work, and the conventions for commits, issues, code and writing.
 
 Issues and pull requests come from collaborators only, and GitHub enforces that. Everyone else is welcome in [Discussions](https://github.com/James-Waller/boxbox/discussions), where questions, bug reports and ideas start.
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+---
+
+## 🛠️ Building and Testing
+
+You need the .NET SDK that [global.json](../global.json) names, or a later feature band of the same release. From the repo root:
+
+```bash
+dotnet restore
+dotnet format
+dotnet build
+dotnet test
+```
+
+- `dotnet format` fixes formatting and code style in place.
+- The build treats warnings as errors and enforces code style, as [Directory.Build.props](../Directory.Build.props) and [.editorconfig](../.editorconfig) set, so a style problem fails the build rather than waiting for review.
+- Tests use xUnit v3 on Microsoft.Testing.Platform, which `global.json` selects as the runner for `dotnet test`.
+- `dotnet run --project src/BoxBox` starts the app, which serves until you stop it with Ctrl+C.
+
+### Lock Files
+
+Each project has a `packages.lock.json`, and CI restores in locked mode, so it fails when a lock file doesn't match the packages. Package versions live in [Directory.Packages.props](../Directory.Packages.props). After adding, removing or updating a package, run `dotnet restore` and commit the updated lock files with the change.
+
+### CI Checks
+
+[CI](workflows/ci.yaml) runs on every pull request and every push to `main`, in two jobs:
+
+- **app**: restores in locked mode, checks formatting with `dotnet format --verify-no-changes`, builds in Release and runs the tests. Format and build each run once restore succeeds, and the tests run once the build succeeds, so one run reports every problem.
+- **secrets**: scans the pull request's commits, or the commits pushed to `main`, with [gitleaks](https://github.com/gitleaks/gitleaks). The workflow pins its version and checks the download against a recorded checksum, so updating gitleaks means changing both.
+
+[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions and NuGet packages. It doesn't cover gitleaks, which is a download rather than an action.
 
 ---
 

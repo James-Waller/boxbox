@@ -109,5 +109,18 @@
       "PowerShell(git rev-list *)",
       "PowerShell(gh api *)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && dotnet restore --verbosity quiet"
+          }
+        ]
+      }
+    ]
   }
 }

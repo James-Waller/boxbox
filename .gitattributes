@@ -1,5 +1,8 @@
 * text=auto eol=lf
 
+# Written by shadcn add; see Contributing.
+web/src/components/ui/** linguist-generated
+
 *.png binary
 *.jpg binary
 *.jpeg binary

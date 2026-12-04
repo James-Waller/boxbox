@@ -22,7 +22,6 @@ export default defineConfig([
     },
   },
   {
-    // Written by shadcn add, which overwrites them, so problems are fixed upstream rather than here.
     files: ["src/components/ui/**"],
     rules: {
       "@typescript-eslint/explicit-function-return-type": "off",

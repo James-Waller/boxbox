@@ -33,7 +33,6 @@ Read `.github/pull_request_template.md` now and fill in its sections in order. A
 - Follow each section's HTML comment, including when to delete the section, then remove every comment.
 - List only tests actually run in this session, with their results, plus anything the developer says was checked by hand. If nothing was run, say so. Never claim a test that did not happen.
 - The writing conventions in "Writing, Comments and Files" in `.github/CONTRIBUTING.md` apply to the title and body.
-- Add no attribution line or footer to the body.
 
 ## 5. Write the Title
 

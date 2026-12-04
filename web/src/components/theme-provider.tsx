@@ -17,7 +17,10 @@ function getSystemTheme(): ResolvedTheme {
   return window.matchMedia(colourSchemeQuery).matches ? "dark" : "light"
 }
 
-// Without this, every themed colour animates at once when the theme changes.
+function flushPendingStyles(): void {
+  window.getComputedStyle(document.body)
+}
+
 function disableTransitionsTemporarily(): () => void {
   const style = document.createElement("style")
   style.appendChild(
@@ -28,8 +31,7 @@ function disableTransitionsTemporarily(): () => void {
   document.head.appendChild(style)
 
   return () => {
-    // Reading computed style forces the theme's styles to apply before transitions return.
-    window.getComputedStyle(document.body)
+    flushPendingStyles()
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         style.remove()
@@ -101,9 +103,8 @@ export function ThemeProvider({
     }
   }, [theme, applyTheme])
 
-  // Keeps other tabs on the same device in step when the theme changes in one.
   useEffect(() => {
-    const handleStorageChange = (event: StorageEvent): void => {
+    const syncThemeFromOtherTab = (event: StorageEvent): void => {
       if (event.storageArea !== localStorage || event.key !== storageKey) {
         return
       }
@@ -111,10 +112,10 @@ export function ThemeProvider({
       setThemeState(isTheme(event.newValue) ? event.newValue : defaultTheme)
     }
 
-    window.addEventListener("storage", handleStorageChange)
+    window.addEventListener("storage", syncThemeFromOtherTab)
 
     return (): void => {
-      window.removeEventListener("storage", handleStorageChange)
+      window.removeEventListener("storage", syncThemeFromOtherTab)
     }
   }, [defaultTheme, storageKey])
 

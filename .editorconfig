@@ -1,5 +1,3 @@
-# https://editorconfig.org
-
 root = true
 
 [*]
@@ -11,9 +9,6 @@ trim_trailing_whitespace = true
 
 [*.cs]
 indent_size = 4
-
-# Microsoft C# conventions
-# https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions
 
 csharp_new_line_before_open_brace = all
 csharp_new_line_before_else = true
@@ -59,11 +54,9 @@ dotnet_diagnostic.IDE0005.severity = warning
 [*.{csproj,props,targets,slnx}]
 indent_size = 2
 
-# Prettier owns detailed formatting for these.
 [*.{ts,tsx,js,jsx,css,html,json,jsonc}]
 indent_size = 2
 
-# GitHub fixes some YAML file names as .yml, so both extensions are covered.
 [*.{yaml,yml}]
 indent_size = 2
 

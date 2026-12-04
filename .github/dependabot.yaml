@@ -9,6 +9,23 @@ updates:
       github-actions:
         update-types: [minor, patch]
 
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # The SDK's major version follows the target framework, so it moves when TargetFramework does.
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+
   - package-ecosystem: nuget
     directory: /
     schedule:

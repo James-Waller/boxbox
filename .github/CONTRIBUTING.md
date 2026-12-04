@@ -24,18 +24,38 @@ dotnet test
 - Tests use xUnit v3 on Microsoft.Testing.Platform, which `global.json` selects as the runner for `dotnet test`.
 - `dotnet run --project src/BoxBox` starts the app, which serves until you stop it with Ctrl+C.
 
+### Web Client
+
+You need the Node.js version that [.nvmrc](../.nvmrc) names. nvm and fnm read it from that file, and so does CI. From `web/`:
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm run format
+npm run build
+```
+
+- `npm run lint` runs ESLint, and `npm run typecheck` runs the TypeScript compiler.
+- `npm run format` fixes formatting in place with Prettier, and `npm run format:check` reports what it would change without changing it.
+- `npm run build` builds the client into `src/BoxBox/wwwroot`, which git ignores. The app serves it there, and answers any other path without a file extension, outside `/api`, with its `index.html`, so the client's routes survive a reload. Build the client before starting the app to see it.
+- `npm run dev` starts Vite's dev server with hot reload, which serves until you stop it with Ctrl+C. It forwards `/api` and `/health` to the app at `http://localhost:5000`, so start the app in a second terminal.
+
 ### Lock Files
 
-Each project has a `packages.lock.json`, and CI restores in locked mode, so it fails when a lock file doesn't match the packages. Package versions live in [Directory.Packages.props](../Directory.Packages.props). After adding, removing or updating a package, run `dotnet restore` and commit the updated lock files with the change.
+Each .NET project has a `packages.lock.json`, and CI restores in locked mode, so it fails when a lock file doesn't match the packages. Package versions live in [Directory.Packages.props](../Directory.Packages.props). After adding, removing or updating a package, run `dotnet restore` and commit the updated lock files with the change.
+
+The web client's `package-lock.json` works the same way: CI installs with `npm ci`, which fails when the lock file doesn't match `package.json`. Commit the updated lock file with any package change.
 
 ### CI Checks
 
-[CI](workflows/ci.yaml) runs on every pull request and every push to `main`, in two jobs:
+[CI](workflows/ci.yaml) runs on every pull request and every push to `main`, in three jobs:
 
-- **app**: restores in locked mode, checks formatting with `dotnet format --verify-no-changes`, builds in Release and runs the tests. Format and build each run once restore succeeds, and the tests run once the build succeeds, so one run reports every problem.
+- **app**: restores in locked mode, checks formatting with `dotnet format --verify-no-changes`, builds in Release and runs the tests.
+- **web**: installs the web client with `npm ci` on the Node.js version in `.nvmrc`, then lints, type checks, checks formatting and builds it.
 - **secrets**: scans the pull request's commits, or the commits pushed to `main`, with [gitleaks](https://github.com/gitleaks/gitleaks). The workflow pins its version and checks the download against a recorded checksum, so updating gitleaks means changing both.
 
-[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions and NuGet packages. It doesn't cover gitleaks, which is a download rather than an action.
+[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, NuGet packages, the web client's npm packages and the .NET SDK in `global.json`. It doesn't cover gitleaks, which is a download rather than an action, or the Node.js version in `.nvmrc`.
 
 ---
 
@@ -148,6 +168,15 @@ On top of those:
 - No `any` - use proper types or `unknown`
 - One component per file
 - Named exports preferred over default exports (except page components)
+- File names in kebab-case, as in `app-sidebar.tsx`, matching the files shadcn/ui writes
+
+#### shadcn/ui Components
+
+UI components come from [shadcn/ui](https://ui.shadcn.com/), configured by [components.json](../web/components.json). Add one from `web/` with `npx shadcn add <component>`.
+
+- What `shadcn add` writes is generated, and `components.json` points both its components and their hooks at `src/components/ui/`, so everything in that folder is generated and nothing outside it is. Keep shadcn's file names and never edit these files by hand. Re-adding a component overwrites them, and a renamed copy would sit beside the new one as a duplicate. To change how one behaves, wrap it in a component of our own.
+- Generated files are exempt from the conventions above. [eslint.config.js](../web/eslint.config.js) relaxes its rules for `src/components/ui/`, [.prettierignore](../web/.prettierignore) leaves it unformatted, and [.gitattributes](../.gitattributes) marks it `linguist-generated`, so GitHub collapses those files in pull request diffs.
+- Files that `shadcn init` scaffolded once, such as `src/components/theme-provider.tsx`, are ours. We edit them, and they follow the conventions and lint rules like any other code.
 
 ---
 

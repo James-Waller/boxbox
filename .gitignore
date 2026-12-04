@@ -13,6 +13,7 @@ BenchmarkDotNet.Artifacts/
 # Node and Vite
 node_modules/
 dist/
+src/BoxBox/wwwroot/
 coverage/
 *.tsbuildinfo
 .eslintcache

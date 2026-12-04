@@ -117,7 +117,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && dotnet restore --verbosity quiet"
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] || exit 0; cd \"$CLAUDE_PROJECT_DIR\" || exit 1; dotnet restore --verbosity quiet; restore=$?; (cd web && npm ci --no-audit --no-fund --loglevel=error) && exit $restore"
           }
         ]
       }

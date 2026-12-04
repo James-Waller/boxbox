@@ -17,11 +17,15 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      "@typescript-eslint/explicit-function-return-type": "error",
+    },
   },
   {
     // Written by shadcn add, which overwrites them, so problems are fixed upstream rather than here.
     files: ["src/components/ui/**", "src/hooks/use-mobile.ts"],
     rules: {
+      "@typescript-eslint/explicit-function-return-type": "off",
       "react-hooks/set-state-in-effect": "off",
       "react-refresh/only-export-components": "off",
     },

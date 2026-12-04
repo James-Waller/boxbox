@@ -38,7 +38,7 @@ npm run build
 
 - `npm run lint` runs ESLint, and `npm run typecheck` runs the TypeScript compiler.
 - `npm run format` fixes formatting in place with Prettier, and `npm run format:check` reports what it would change without changing it.
-- `npm run build` builds the client into `src/BoxBox/wwwroot`, which git ignores, emptying it first: [vite.config.ts](../web/vite.config.ts) sets `emptyOutDir` because Vite only empties an output folder outside `web/` when told to. The app serves it there, and answers any other path without a file extension, outside `/api`, with its `index.html`, so the client's routes survive a reload. Build the client before starting the app to see it.
+- `npm run build` builds the client into `src/BoxBox/wwwroot`, which git ignores. The app serves it there, and answers any other path without a file extension, outside `/api`, with its `index.html`, so the client's routes survive a reload. Build the client before starting the app to see it.
 - `npm run dev` starts Vite's dev server with hot reload, which serves until you stop it with Ctrl+C. It forwards `/api` and `/health` to the app at `http://localhost:5000`, so start the app in a second terminal.
 
 ### Lock Files

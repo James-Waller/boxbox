@@ -1,7 +1,5 @@
-node_modules/
-coverage/
-.pnpm-store/
-pnpm-lock.yaml
 package-lock.json
-pnpm-lock.yaml
-yarn.lock
+
+# Written by shadcn add, which overwrites them, so they stay as the registry ships them.
+src/components/ui/
+src/hooks/use-mobile.ts

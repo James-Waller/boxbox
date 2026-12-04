@@ -3,9 +3,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace BoxBox.Tests;
 
-/// <summary>
-/// Hosts the app with a stub web client in a temporary web root, so tests don't depend on a real web build.
-/// </summary>
 public sealed class StubWebClientFactory : WebApplicationFactory<Program>
 {
     public const string IndexPage = "<!doctype html><title>Stub web client</title>";

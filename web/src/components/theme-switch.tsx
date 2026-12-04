@@ -54,7 +54,7 @@ export function ThemeSwitch(): ReactElement {
             const OptionIcon = themeIcons[option]
 
             return (
-              <DropdownMenuRadioItem key={option} value={option}>
+              <DropdownMenuRadioItem key={option} value={option} closeOnClick>
                 <OptionIcon />
                 {themeLabels[option]}
               </DropdownMenuRadioItem>

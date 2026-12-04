@@ -38,7 +38,7 @@ npm run build
 
 - `npm run lint` runs ESLint, and `npm run typecheck` runs the TypeScript compiler.
 - `npm run format` fixes formatting in place with Prettier, and `npm run format:check` reports what it would change without changing it.
-- `npm run build` builds the client into `src/BoxBox/wwwroot`, which git ignores. The app serves it there, and answers any other path without a file extension, outside `/api`, with its `index.html`, so the client's routes survive a reload. Build the client before starting the app to see it.
+- `npm run build` builds the client into `src/BoxBox/wwwroot`, which git ignores, emptying it first: [vite.config.ts](../web/vite.config.ts) sets `emptyOutDir` because Vite only empties an output folder outside `web/` when told to. The app serves it there, and answers any other path without a file extension, outside `/api`, with its `index.html`, so the client's routes survive a reload. Build the client before starting the app to see it.
 - `npm run dev` starts Vite's dev server with hot reload, which serves until you stop it with Ctrl+C. It forwards `/api` and `/health` to the app at `http://localhost:5000`, so start the app in a second terminal.
 
 ### Lock Files
@@ -53,9 +53,13 @@ The web client's `package-lock.json` works the same way: CI installs with `npm c
 
 - **app**: restores in locked mode, checks formatting with `dotnet format --verify-no-changes`, builds in Release and runs the tests.
 - **web**: installs the web client with `npm ci` on the Node.js version in `.nvmrc`, then lints, type checks, checks formatting and builds it.
-- **secrets**: scans the pull request's commits, or the commits pushed to `main`, with [gitleaks](https://github.com/gitleaks/gitleaks). The workflow pins its version and checks the download against a recorded checksum, so updating gitleaks means changing both.
+- **secrets**: scans the pull request's commits, or the commits pushed to `main`, with [gitleaks](https://github.com/gitleaks/gitleaks). The workflow pins its version and checks the download against a checksum recorded from the release's checksums file, so updating gitleaks means changing both.
 
-[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, NuGet packages, the web client's npm packages and the .NET SDK in `global.json`. It doesn't cover gitleaks, which is a download rather than an action, or the Node.js version in `.nvmrc`.
+Within a job, each check depends only on the restore or install step, so one failing check doesn't hide the others' results.
+
+A new push to a pull request cancels the run for its previous push. Pushes to `main` are grouped by commit, so their runs are never cancelled.
+
+[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, NuGet packages, the web client's npm packages and the .NET SDK in `global.json`. It doesn't cover gitleaks, which is a download rather than an action, or the Node.js version in `.nvmrc`. It skips major updates to the .NET SDK and to `Microsoft.AspNetCore.*` packages, whose major version follows the target framework, so they move when `TargetFramework` in [Directory.Build.props](../Directory.Build.props) does.
 
 ---
 
@@ -157,7 +161,7 @@ Key points:
 
 ### 🟦 TypeScript / React
 
-Web client code follows the rules of its tools: [typescript-eslint](https://typescript-eslint.io/)'s configs, React's [Rules of React](https://react.dev/reference/rules) and [Prettier](https://prettier.io/) for formatting.
+Web client code follows the rules of its tools: [typescript-eslint](https://typescript-eslint.io/)'s configs, React's [Rules of React](https://react.dev/reference/rules) and [Prettier](https://prettier.io/) for formatting. [.editorconfig](../.editorconfig) sets only indentation for web client files, as Prettier formats them.
 
 On top of those:
 
@@ -190,7 +194,10 @@ UI components come from [shadcn/ui](https://ui.shadcn.com/), configured by [comp
 - Keep docs close to what they describe, and update the relevant README when behaviour changes.
 - Give every fact one home, and link to it from anywhere else rather than repeating it.
 - State rules in docs and point to the file that holds a list, naming the file and, where it helps, the constant or section. Do not copy lists that live in code or config, such as test values or enum members, as copies go stale.
-- Comment only what a name, a test name or a named constant can't carry, such as why a value is what it is or why the obvious approach is wrong. No comments that restate the code or narrate the working.
+- Code carries its meaning in names: types, members, variables, constants and test names. Don't write comments, including XML doc comments and TODOs; a TODO is an issue.
+- The exception is a workaround: code that deliberately does something other than the obvious because something outside it is wrong, such as a value the spec has swapped or a bug in a tool. Start the comment with `Workaround:`, say what's wrong, and link the issue that tracks it, ours or upstream, so it can come out when that's fixed. If there's no issue yet, open one. `git grep "Workaround:"` lists them all.
+- A reason a config file needs goes in the part of Contributing that describes that file, not in a comment in it.
+- Files generated by tools, such as `web/src/components/ui/`, keep their own comments. So do the prompts in issue and pull request templates, which `/pr` follows, and the version after a pinned action's SHA, which Dependabot keeps current.
 - Committed Claude Code files, such as `CLAUDE.md` and anything in `.claude/`, call the person working on BoxBox "the developer", never a name or "the user".
 - YAML files use `.yaml`, never `.yml`. The exception is files whose name GitHub fixes, such as `.github/ISSUE_TEMPLATE/config.yml` and the discussion forms in `.github/DISCUSSION_TEMPLATE/`.
 

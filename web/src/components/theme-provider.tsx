@@ -96,7 +96,7 @@ export function ThemeProvider({
 
     mediaQuery.addEventListener("change", handleChange)
 
-    return () => {
+    return (): void => {
       mediaQuery.removeEventListener("change", handleChange)
     }
   }, [theme, applyTheme])
@@ -113,7 +113,7 @@ export function ThemeProvider({
 
     window.addEventListener("storage", handleStorageChange)
 
-    return () => {
+    return (): void => {
       window.removeEventListener("storage", handleStorageChange)
     }
   }, [defaultTheme, storageKey])

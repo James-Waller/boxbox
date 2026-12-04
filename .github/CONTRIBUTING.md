@@ -174,8 +174,8 @@ On top of those:
 
 UI components come from [shadcn/ui](https://ui.shadcn.com/), configured by [components.json](../web/components.json). Add one from `web/` with `npx shadcn add <component>`.
 
-- What `shadcn add` writes is generated: everything in `src/components/ui/`, and the hooks those components depend on, such as `src/hooks/use-mobile.ts`. Keep shadcn's file names and never edit these files by hand. Re-adding a component overwrites them, and a renamed copy would sit beside the new one as a duplicate. To change how one behaves, wrap it in a component of our own.
-- Generated files are exempt from the conventions above. The exceptions in [eslint.config.js](../web/eslint.config.js) and [.prettierignore](../web/.prettierignore) cover only them, so when `shadcn add` writes a new hook, add it to both.
+- What `shadcn add` writes is generated, and `components.json` points both its components and their hooks at `src/components/ui/`, so everything in that folder is generated and nothing outside it is. Keep shadcn's file names and never edit these files by hand. Re-adding a component overwrites them, and a renamed copy would sit beside the new one as a duplicate. To change how one behaves, wrap it in a component of our own.
+- Generated files are exempt from the conventions above. [eslint.config.js](../web/eslint.config.js) relaxes its rules for `src/components/ui/`, [.prettierignore](../web/.prettierignore) leaves it unformatted, and [.gitattributes](../.gitattributes) marks it `linguist-generated`, so GitHub collapses those files in pull request diffs.
 - Files that `shadcn init` scaffolded once, such as `src/components/theme-provider.tsx`, are ours. We edit them, and they follow the conventions and lint rules like any other code.
 
 ---

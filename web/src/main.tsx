@@ -1,14 +1,23 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
+import { BrowserRouter } from "react-router"
 
 import "./index.css"
-import App from "./App.tsx"
-import { ThemeProvider } from "@/components/theme-provider.tsx"
+import { App } from "@/app"
+import { ThemeProvider } from "@/components/theme-provider"
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")
+
+if (root === null) {
+  throw new Error("The page has no #root element to render into")
+}
+
+createRoot(root).render(
   <StrictMode>
-    <ThemeProvider>
-      <App />
-    </ThemeProvider>
+    <BrowserRouter>
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
+    </BrowserRouter>
   </StrictMode>
 )

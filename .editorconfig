@@ -54,6 +54,8 @@ dotnet_naming_style.async_suffix.capitalization = pascal_case
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
 
+dotnet_diagnostic.IDE0005.severity = warning
+
 [*.{csproj,props,targets,slnx}]
 indent_size = 2
 

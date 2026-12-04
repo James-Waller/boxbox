@@ -29,7 +29,7 @@
 
 ## Building and Testing
 
-- Never start the app in the foreground, as with `dotnet run`: it serves until stopped and never exits. Build and test instead, with the commands in Contributing.
+- Never start the app or the web client's dev server in the foreground, as with `dotnet run` or `npm run dev`: both serve until stopped and never exit. Build and test instead, with the commands in Contributing.
 
 ## Refactoring
 

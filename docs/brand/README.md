@@ -26,7 +26,7 @@ A good race engineer on the radio: concise, clever, a bit of banter, always on y
 | [lockup.svg](../../assets/brand/lockup.svg) | The mark and wordmark side by side, for the README header and the site |
 | [icon-maskable.svg](../../assets/brand/icon-maskable.svg) | A full-bleed app icon on carbon, with the mark inside the 80% safe zone, for installing the dashboard to a tablet or phone home screen |
 
-Other formats, such as `.ico` files and PNGs, are generated from these SVGs, never drawn separately.
+Other formats, such as `.ico` files and PNGs, are generated from these SVGs, never drawn separately. [Contributing](../../.github/CONTRIBUTING.md#icons) has the command that generates them.
 
 ### What It Means
 

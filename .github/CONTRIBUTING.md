@@ -22,7 +22,7 @@ dotnet test
 - `dotnet format` fixes formatting and code style in place.
 - The build treats warnings as errors and enforces code style, as [Directory.Build.props](../Directory.Build.props) and [.editorconfig](../.editorconfig) set, so a style problem fails the build rather than waiting for review.
 - Tests use xUnit v3 on Microsoft.Testing.Platform, which `global.json` selects as the runner for `dotnet test`.
-- `dotnet run --project src/BoxBox` starts the app, which serves until you stop it with Ctrl+C.
+- `dotnet run --project src/BoxBox` starts the app in Development, as [launchSettings.json](../src/BoxBox/Properties/launchSettings.json) sets, and it serves until you stop it with Ctrl+C. Outside Development, the app opens the web client in the default browser once it has started, at the address it bound to.
 
 ### Web Client
 
@@ -41,25 +41,57 @@ npm run build
 - `npm run build` builds the client into `src/BoxBox/wwwroot`, which git ignores. The app serves it there, and answers any other path without a file extension, outside `/api`, with its `index.html`, so the client's routes survive a reload. Build the client before starting the app to see it.
 - `npm run dev` starts Vite's dev server with hot reload, which serves until you stop it with Ctrl+C. It forwards `/api` and `/health` to the app at `http://localhost:5000`, so start the app in a second terminal.
 
+### Installer
+
+The Windows installer is built with [Velopack](https://velopack.io)'s `vpk` tool, pinned as a local .NET tool in [.config/dotnet-tools.json](../.config/dotnet-tools.json). It builds on any OS. Build the web client first, as above, then from the repo root:
+
+```bash
+dotnet tool restore
+dotnet publish src/BoxBox --configuration Release --runtime win-x64 --self-contained --output artifacts/publish
+dotnet vpk "[win]" pack --packId BoxBox --packTitle BoxBox --packVersion 0.0.1-local --packDir artifacts/publish --mainExe BoxBox.exe --runtime win-x64 --icon src/BoxBox/boxbox.ico --noPortable --delta None --outputDir artifacts/installer
+```
+
+- The publish is self-contained, carrying the .NET runtime, so players don't need .NET installed. `RuntimeIdentifiers` in [BoxBox.csproj](../src/BoxBox/BoxBox.csproj) puts the win-x64 runtime packs in the lock file, so a locked restore covers the publish.
+- `"[win]"` tells vpk to build a Windows package on another OS. It's quoted because the shell would otherwise read the brackets as a file pattern.
+- `--packId` names the install folder and must never change once released, or a new version installs beside the old one rather than updating it.
+- `--packVersion` takes a Semantic Versioning version, and vpk rejects anything below 0.0.1.
+- `--noPortable` and `--delta None` skip the portable zip and the delta package, which only matter to releases.
+- `artifacts/installer/BoxBox-win-Setup.exe` installs into `%LocalAppData%\BoxBox` without admin rights, adds Desktop and Start menu shortcuts, then starts BoxBox. It's unsigned, so Windows SmartScreen warns before running it. Uninstall it from Installed apps in Windows settings.
+- `VelopackApp.Build().Run()` must stay the first line of [Program.cs](../src/BoxBox/Program.cs). Velopack runs the app with special arguments during install, update and uninstall, and that call handles them and exits. vpk checks for it when packing.
+- Keep the `Velopack` package and the vpk tool at the same version, as Velopack recommends.
+
+### Icons
+
+The exe, installer and web client icons are generated from the SVGs in [assets/brand](../assets/brand) and committed, so building needs no image tools. After changing a brand SVG, regenerate them from `web/`:
+
+```bash
+npm run icons
+```
+
+[generate-icons.ts](../web/scripts/generate-icons.ts) says which SVG makes each file at which sizes. It renders with [resvg](https://github.com/linebender/resvg), which ignores the SVGs' `prefers-color-scheme` media query and so uses their fallback colours, as the [brand guide](../docs/brand/README.md#how-the-files-are-built) intends. The `.ico` files hold PNG images, which Windows has read since Vista.
+
 ### Lock Files
 
 Each .NET project has a `packages.lock.json`, and CI restores in locked mode, so it fails when a lock file doesn't match the packages. Package versions live in [Directory.Packages.props](../Directory.Packages.props). After adding, removing or updating a package, run `dotnet restore` and commit the updated lock files with the change.
+
+Local .NET tools are pinned in [.config/dotnet-tools.json](../.config/dotnet-tools.json), which `dotnet tool restore` installs. It stays in `.config/`, where Dependabot looks for it, rather than at the repo root, where `dotnet new tool-manifest` creates it from .NET 10.
 
 The web client's `package-lock.json` works the same way: CI installs with `npm ci`, which fails when the lock file doesn't match `package.json`. Commit the updated lock file with any package change.
 
 ### CI Checks
 
-[CI](workflows/ci.yaml) runs on every pull request and every push to `main`, in three jobs:
+[CI](workflows/ci.yaml) runs on every pull request and every push to `main`, in four jobs:
 
 - **app**: restores in locked mode, checks formatting with `dotnet format --verify-no-changes`, builds in Release and runs the tests.
 - **web**: installs the web client with `npm ci` on the Node.js version in `.nvmrc`, then lints, type checks, checks formatting and builds it.
+- **installer**: on pull requests only, builds the web client and the [installer](#installer) with the version `0.0.1-ci.<run number>`, then uploads the Setup.exe as a workflow artifact, kept for 14 days. To try a pull request, download it from the Artifacts section of the run's summary page. It runs on Linux, as vpk builds Windows packages on any OS.
 - **secrets**: scans the pull request's commits, or the commits pushed to `main`, with [gitleaks](https://github.com/gitleaks/gitleaks). The workflow pins its version and checks the download against a checksum recorded from the release's checksums file, so updating gitleaks means changing both.
 
-Within a job, each check depends only on the restore or install step, so one failing check doesn't hide the others' results.
+Within the app and web jobs, each check depends only on the restore or install step, so one failing check doesn't hide the others' results. The installer job's steps each need the one before, so they run in order.
 
 A new push to a pull request cancels the run for its previous push. Pushes to `main` are grouped by commit, so their runs are never cancelled.
 
-[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, NuGet packages, the web client's npm packages and the .NET SDK in `global.json`. It doesn't cover gitleaks, which is a download rather than an action, or the Node.js version in `.nvmrc`. It skips major updates to the .NET SDK and to `Microsoft.AspNetCore.*` packages, whose major version follows the target framework, so they move when `TargetFramework` in [Directory.Build.props](../Directory.Build.props) does.
+[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, NuGet packages and the .NET tools in `.config/dotnet-tools.json`, the web client's npm packages and the .NET SDK in `global.json`. Minor and patch updates to the `Velopack` package and the vpk tool arrive in the same grouped NuGet pull request, which keeps them at the same version. It doesn't cover gitleaks, which is a download rather than an action, or the Node.js version in `.nvmrc`. It skips major updates to the .NET SDK and to `Microsoft.AspNetCore.*` packages, whose major version follows the target framework, so they move when `TargetFramework` in [Directory.Build.props](../Directory.Build.props) does.
 
 ---
 

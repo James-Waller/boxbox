@@ -1,4 +1,4 @@
-# <img src="assets/brand/lockup.svg" alt="BoxBox">
+# <img src="assets/brand/lockup.svg" alt="BoxBox" width="420">
 
 [![CI](https://github.com/James-Waller/boxbox/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/James-Waller/boxbox/actions/workflows/ci.yaml?query=branch%3Amain) [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 

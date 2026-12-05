@@ -7,9 +7,15 @@ public sealed class StubWebClientFactory : WebApplicationFactory<Program>
 {
     public const string IndexPage = "<!doctype html><title>Stub web client</title>";
 
+    public const string WebManifest = """{ "name": "Stub web client" }""";
+
     private readonly string _webRoot = Directory.CreateTempSubdirectory("boxbox-wwwroot-").FullName;
 
-    public StubWebClientFactory() => File.WriteAllText(Path.Combine(_webRoot, "index.html"), IndexPage);
+    public StubWebClientFactory()
+    {
+        File.WriteAllText(Path.Combine(_webRoot, "index.html"), IndexPage);
+        File.WriteAllText(Path.Combine(_webRoot, "manifest.webmanifest"), WebManifest);
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseWebRoot(_webRoot);
 

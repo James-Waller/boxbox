@@ -20,6 +20,16 @@ public sealed class WebClientFallbackTests(StubWebClientFactory factory)
     }
 
     [Fact]
+    public async Task GetWebManifestReturnsManifestContentTypeAsync()
+    {
+        using HttpResponseMessage response = await GetAsync("/manifest.webmanifest");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/manifest+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(StubWebClientFactory.WebManifest, await ReadAsync(response));
+    }
+
+    [Fact]
     public async Task GetHealthReturnsHealthStatusRatherThanIndexPageAsync()
     {
         using HttpResponseMessage response = await GetAsync("/health");

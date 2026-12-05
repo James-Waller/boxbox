@@ -77,16 +77,16 @@ A new push to a pull request cancels the run for its previous push. Pushes to `m
 
 ## 🚀 Versioning and Releases
 
-BoxBox follows [Semantic Versioning](https://semver.org/), worked out from the type in each merged pull request's title:
+BoxBox follows [Semantic Versioning](https://semver.org/). Merging a pull request never releases. Releases are made on demand: when the maintainer decides to release, everything merged since the last tag becomes one release, whose version comes from the biggest bump among those pull requests' titles:
 
-| Title | Release |
+| Title | Version Bump |
 |---|---|
 | `fix:` | Patch, such as 0.1.0 to 0.1.1 |
 | `feat:` | Minor, such as 0.1.0 to 0.2.0 |
 | `feat!:` or `fix!:` | Minor while the version is 0.x, major from 1.0 |
-| Any other type | No release |
+| Any other type | No version bump |
 
-- Every merged `feat` or `fix` releases. The first release is 0.1.0.
+- The first release is 0.1.0. Releases are expected throughout 0.x, so people can try BoxBox before 1.0.
 - The version lives only in the git tag, such as `v0.1.0`. No file in the repo holds it, so there are no version bump commits and nothing to drift out of step.
 - [GitHub Releases](https://github.com/James-Waller/boxbox/releases) is the changelog, built from the pull request titles. There is no CHANGELOG file.
 - Breaking changes bump the minor version before 1.0, so 1.0 stays a deliberate step rather than the side effect of a breaking change.
@@ -173,6 +173,8 @@ On top of those:
 - One component per file
 - Named exports preferred over default exports (except page components)
 - File names in kebab-case, as in `app-sidebar.tsx`, matching the files shadcn/ui writes
+
+UI work follows the [brand guide](../docs/brand/README.md).
 
 #### shadcn/ui Components
 

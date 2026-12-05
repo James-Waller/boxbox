@@ -40,6 +40,7 @@ npm run build
 - `npm run format` fixes formatting in place with Prettier, and `npm run format:check` reports what it would change without changing it.
 - `npm run build` builds the client into `src/BoxBox/wwwroot`, which git ignores. The app serves it there, and answers any other path without a file extension, outside `/api`, with its `index.html`, so the client's routes survive a reload. Build the client before starting the app to see it.
 - `npm run dev` starts Vite's dev server with hot reload, which serves until you stop it with Ctrl+C. It forwards `/api` and `/health` to the app at `http://localhost:5000`, so start the app in a second terminal.
+- The favicon is `assets/brand/mark-small.svg` itself, so it follows the browser's light or dark mode through the SVG's media query. The `brandFavicon` plugin in [vite.config.ts](../web/vite.config.ts) serves that one file at `/favicon.svg` in dev and emits it there in the build. Widening `server.fs.allow` wouldn't work instead: the dev server doesn't route a link in `index.html` that points outside `web/` through it, and widening it would expose more of the repo to the dev server.
 
 ### Installer
 
@@ -68,7 +69,7 @@ The exe, installer and web client icons are generated from the SVGs in [assets/b
 npm run icons
 ```
 
-[generate-icons.ts](../web/scripts/generate-icons.ts) says which SVG makes each file at which sizes. It renders with [resvg](https://github.com/linebender/resvg), which ignores the SVGs' `prefers-color-scheme` media query and so uses their fallback colours, as the [brand guide](../docs/brand/README.md#how-the-files-are-built) intends. The `.ico` files hold PNG images, which Windows has read since Vista.
+[generate-icons.ts](../web/scripts/generate-icons.ts) says which SVG makes each file at which sizes. It renders with [resvg](https://github.com/linebender/resvg), which ignores the SVGs' `prefers-color-scheme` media query and so uses their fallback colours, as the [brand guide](../docs/brand/README.md#how-the-files-are-built) intends. The `.ico` files hold PNG images, which Windows has read since Vista. The SVG favicon isn't generated, as the [web client](#web-client) serves the brand SVG directly.
 
 ### Lock Files
 

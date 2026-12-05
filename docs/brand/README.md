@@ -30,17 +30,17 @@ Other formats, such as `.ico` files and PNGs, are generated from these SVGs, nev
 
 ### What It Means
 
-The mark is two italic boxes side by side, slanted at 12°, the angle of Saira's italic.
+The mark is two slim italic boxes side by side, slanted at 12°, the angle of Saira's italic. The solid box is narrower than the outlined one, as wide as the outline's centre line, because a solid shape looks bigger than an outlined one of the same size. This way the two read as equal.
 
 1. **At a glance:** two boxes, "box box".
 2. **Explained:** a one-stop strategy. The first stint is drawn in outline, the second solid, and the gap between them is the pit stop.
-3. **Look closer:** the gap is a car seen from above, parked in its pit box. Its wheels are blocks inside the outlined stint and cut-outs in the solid one, its nose points down, and the short bar under it is the front wing.
+3. **Look closer:** the gap is a car seen from above, in its pit box. Its wheels are blocks inside the outlined stint and cut-outs in the solid one, with the bigger rear wheels at the bottom. Its nose narrows at the top, and the short bar under it, about as wide as the rear wheels, is the rear wing.
 
 ### Wordmark and Lockup
 
 The wordmark is "BoxBox" in Saira Bold Italic at 112% width, converted to outlines, with the spacing between x and B adjusted by hand. The first "Box" is in the text colour and the second in Ember. A race line runs under the name, with a pit tick exactly between the two calls. There is one version, used everywhere.
 
-In the lockup, the mark's boxes run from the wordmark's cap height to its baseline, so the mark's front wing sits level with the race line.
+In the lockup, the mark's boxes run from the wordmark's cap height to its baseline, so the mark's rear wing sits level with the race line.
 
 ### How the Files Are Built
 

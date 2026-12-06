@@ -1,11 +1,9 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace BoxBox.Tests;
 
-public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HealthEndpointTests(IsolatedAppFactory factory) : IClassFixture<IsolatedAppFactory>
 {
     [Fact]
     public async Task GetHealthReturnsOkAsync()

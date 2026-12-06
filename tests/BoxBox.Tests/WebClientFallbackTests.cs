@@ -3,8 +3,8 @@ using Xunit;
 
 namespace BoxBox.Tests;
 
-public sealed class WebClientFallbackTests(StubWebClientFactory factory)
-    : IClassFixture<StubWebClientFactory>
+public sealed class WebClientFallbackTests(IsolatedAppFactory factory)
+    : IClassFixture<IsolatedAppFactory>
 {
     [Theory]
     [InlineData("/")]
@@ -16,7 +16,17 @@ public sealed class WebClientFallbackTests(StubWebClientFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(StubWebClientFactory.IndexPage, await ReadAsync(response));
+        Assert.Equal(IsolatedAppFactory.IndexPage, await ReadAsync(response));
+    }
+
+    [Fact]
+    public async Task GetWebManifestReturnsManifestContentTypeAsync()
+    {
+        using HttpResponseMessage response = await GetAsync("/manifest.webmanifest");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/manifest+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(IsolatedAppFactory.WebManifest, await ReadAsync(response));
     }
 
     [Fact]

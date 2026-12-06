@@ -55,6 +55,20 @@ Nothing Windows-native: no WPF, WinForms, registry or Windows-only APIs, and the
 
 ---
 
+## 📦 Packaging
+
+BoxBox is published self-contained, carrying its own .NET runtime, and packaged with [Velopack](https://velopack.io). On Windows the installer is per user: it installs into `%LocalAppData%` with no admin prompt. [Contributing](../.github/CONTRIBUTING.md#installer) shows how to build it.
+
+**Why**:
+
+- Self-contained means a player installs one thing, with no .NET runtime to find and install first, and BoxBox always runs on the runtime it was tested with.
+- Velopack builds Windows and Linux packages from any OS, so the installer builds on Linux like everything else. macOS packages need a Mac, but come from the same tool, so one tool covers every platform in the release order above.
+- Velopack also handles updates, with delta packages and a release feed, which the roadmap's update check builds on.
+
+**Trade-off**: the runtime makes the installer about 60 MB, where a build that relied on an installed .NET would be a few MB.
+
+---
+
 ## 🎮 Game Versions
 
 Each packet format, given by `m_packetFormat` in every packet's header, has its own parser, which maps into BoxBox's own model. Nothing past the parser reads packet structures. Recordings keep their packet format and replay through the parser for that format.

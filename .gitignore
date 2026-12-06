@@ -12,6 +12,9 @@ BenchmarkDotNet.Artifacts/
 node_modules/
 dist/
 src/BoxBox/wwwroot/
+src/BoxBox/boxbox.ico
+web/public/favicon.*
+web/public/icons/
 coverage/
 *.tsbuildinfo
 .eslintcache

@@ -1,2 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <ApplicationIcon Condition="Exists('boxbox.ico')">boxbox.ico</ApplicationIcon>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Velopack" />
+  </ItemGroup>
+
+  <!-- Workaround: the SDK leaves a stale static web assets manifest when wwwroot is missing, which crashes the app in Development: https://github.com/James-Waller/boxbox/issues/11 -->
+  <Target Name="EnsureWebRootExists" BeforeTargets="ResolveProjectStaticWebAssets">
+    <MakeDir Directories="$(MSBuildProjectDirectory)/wwwroot" />
+  </Target>
+
 </Project>

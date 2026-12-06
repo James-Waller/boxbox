@@ -10,4 +10,9 @@
     <PackageReference Include="Velopack" />
   </ItemGroup>
 
+  <!-- Workaround: the SDK leaves a stale static web assets manifest when wwwroot is missing, which crashes the app in Development: https://github.com/James-Waller/boxbox/issues/11 -->
+  <Target Name="EnsureWebRootExists" BeforeTargets="ResolveProjectStaticWebAssets">
+    <MakeDir Directories="$(MSBuildProjectDirectory)/wwwroot" />
+  </Target>
+
 </Project>

@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { Resvg } from "@resvg/resvg-js"
 
@@ -44,11 +44,16 @@ function packIco(images: IconImage[]): Buffer {
   return Buffer.concat([header, ...pngs])
 }
 
-function write(path: string, data: Buffer): void {
+function prepareTarget(path: string): string {
   const target = resolve(repositoryRoot, path)
   mkdirSync(dirname(target), { recursive: true })
-  writeFileSync(target, data)
-  console.log(`Wrote ${path}`)
+  console.log(`Writing ${path}`)
+
+  return target
+}
+
+function write(path: string, data: Buffer): void {
+  writeFileSync(prepareTarget(path), data)
 }
 
 const smallMarkSizes = [16, 32].map((size) => ({ svg: "mark-small.svg", size }))
@@ -56,6 +61,10 @@ const markSizes = [48, 256].map((size) => ({ svg: "mark.svg", size }))
 
 write("src/BoxBox/boxbox.ico", packIco([...smallMarkSizes, ...markSizes]))
 write("web/public/favicon.ico", packIco(smallMarkSizes))
+copyFileSync(
+  resolve(brandDirectory, "mark-small.svg"),
+  prepareTarget("web/public/favicon.svg")
+)
 
 for (const size of [192, 512]) {
   write(

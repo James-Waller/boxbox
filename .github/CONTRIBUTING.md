@@ -55,6 +55,7 @@ dotnet vpk "[win]" pack --packId BoxBox --packTitle BoxBox --packVersion 0.0.1-l
 - `"[win]"` builds a Windows package on any OS. Keep the quotes, or the shell reads the brackets as a file pattern.
 - `--packId` must never change once released, or new versions install beside old ones instead of updating them.
 - `VelopackApp.Build().Run()` must stay the first line of [Program.cs](../src/BoxBox/Program.cs), as Velopack starts the app with its own arguments during install and update.
+- CI and the release build the installer with the [build-installer](actions/build-installer/action.yaml) action, which runs these steps with the version it's given.
 
 ### Icons
 
@@ -74,14 +75,20 @@ The web client's `package-lock.json` works the same way: CI installs with `npm c
 
 - **app**: restores in locked mode, checks formatting with `dotnet format --verify-no-changes`, builds in Release and runs the tests.
 - **web**: installs the web client with `npm ci` on the Node.js version in `.nvmrc`, then lints, type checks, checks formatting and builds it.
-- **installer**: on pull requests only, builds the [installer](#installer) as version `0.0.1-ci.<run number>`. To try a pull request, download the Setup.exe from the Artifacts section of the run's summary page, where it's kept for 14 days.
+- **installer**: on pull requests only, builds the [installer](#installer) with the build-installer action as version `0.0.1-ci.<run number>`. To try a pull request, download the Setup.exe from the Artifacts section of the run's summary page, where it's kept for 14 days.
 - **secrets**: scans the pull request's commits, or the commits pushed to `main`, with [gitleaks](https://github.com/gitleaks/gitleaks). The workflow pins its version and checks the download against a checksum recorded from the release's checksums file, so updating gitleaks means changing both.
 
 Within the app and web jobs, each check depends only on the restore or install step, so one failing check doesn't hide the others' results.
 
 A new push to a pull request cancels the run for its previous push. Pushes to `main` are grouped by commit, so their runs are never cancelled.
 
-[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, NuGet packages and .NET tools, the web client's npm packages and the .NET SDK in `global.json`. It doesn't cover gitleaks, which is a download rather than an action, or the Node.js version in `.nvmrc`. It skips major updates to the .NET SDK and to `Microsoft.AspNetCore.*` packages, whose major version follows the target framework, so they move when `TargetFramework` in [Directory.Build.props](../Directory.Build.props) does.
+[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, including those the repo's own composite actions use, NuGet packages and .NET tools, the web client's npm packages and the .NET SDK in `global.json`. It doesn't cover gitleaks or git-cliff, which are downloads rather than actions, or the Node.js version in `.nvmrc`. It skips major updates to the .NET SDK and to `Microsoft.AspNetCore.*` packages, whose major version follows the target framework, so they move when `TargetFramework` in [Directory.Build.props](../Directory.Build.props) does.
+
+Dependabot's pull request titles decide whether an update [releases](#-versioning-and-releases):
+
+- `fix(deps):` for what ships: NuGet packages and .NET tools, the web client's production dependencies and the .NET SDK, whose runtime the installer bundles. vpk ships too, as it builds the installer's Setup and Update executables.
+- `chore(deps-dev):` for the web client's development dependencies and `chore(deps):` for GitHub Actions, which don't release.
+- The web client's production and development dependencies are grouped separately, as a group mixing both would take the `fix` prefix. Velopack and vpk share a group, major updates included, so they stay at the same version.
 
 ---
 
@@ -108,10 +115,43 @@ BoxBox follows [Semantic Versioning](https://semver.org/). Merging a pull reques
 | `feat!:` or `fix!:` | Minor while the version is 0.x, major from 1.0 |
 | Any other type | No version bump |
 
+A scope doesn't change the bump, so `fix(deps):` is a patch. A breaking change of another type, such as `chore!:`, doesn't release.
+
 - The first release is 0.1.0. Releases are expected throughout 0.x, so people can try BoxBox before 1.0.
 - The version lives only in the git tag, such as `v0.1.0`. No file in the repo holds it, so there are no version bump commits and nothing to drift out of step.
 - [GitHub Releases](https://github.com/James-Waller/boxbox/releases) is the changelog, built from the pull request titles. There is no CHANGELOG file.
 - Breaking changes bump the minor version before 1.0, so 1.0 stays a deliberate step rather than the side effect of a breaking change.
+- A release is never marked as a prerelease, even in 0.x, as Velopack's GitHub update source skips prereleases, so installed copies would never update to one.
+
+### How to Release
+
+1. In Actions, open [Release](https://github.com/James-Waller/boxbox/actions/workflows/release.yaml), choose **Run workflow** and run it on `main`. A run on any other branch fails at its first step.
+2. The build job works out the version, builds the installer as that version and uploads `BoxBox-win-Setup.exe` to the Artifacts section of the run's summary page. Download it and try it.
+3. Approve the publish job with **Review deployments**. It publishes the release with its notes, which creates the tag on the commit the installer was built from. Reject it instead, and nothing is published or tagged.
+
+- If nothing merged since the last tag would bump the version, as no `feat` or `fix` has landed, the build job fails with "Nothing to release", builds nothing and leaves nothing to approve. Merge a `feat` or `fix` first.
+- One release runs at a time. A second run waits until the first has finished, approval included.
+- If publishing fails part-way, the workflow deletes its draft release, so the publish job can be re-run.
+
+### Release Workflow
+
+[Release](workflows/release.yaml) builds in one job and publishes in another:
+
+- The build job has read-only permissions and no secrets. Only the publish job, in the `release` environment, which pauses for approval, holds a credential: a short-lived token from the release GitHub App, limited to this repo's contents and revoked when the job ends.
+- The `release` environment holds the App's client ID in the `RELEASE_APP_CLIENT_ID` variable and its private key in the `RELEASE_APP_PRIVATE_KEY` secret. The App needs Contents read and write on this repo, and must be on the `v*` tag ruleset's bypass list, as publishing a release creates its tag.
+- `GITHUB_TOKEN` never tags, and the workflow never pushes a tag with git, so only an approved release creates a version tag.
+- The publish job creates the release as a draft, uploads its files, then publishes it, all through GitHub's REST API. GitHub creates the tag when the draft is published, so a failed upload never leaves a tag without a release.
+- The publish job attaches the files the build job made, so the release carries the installer that was tried. `BoxBox-win-Setup.exe` keeps a name with no version, so [releases/latest/download/BoxBox-win-Setup.exe](https://github.com/James-Waller/boxbox/releases/latest/download/BoxBox-win-Setup.exe) always downloads the latest installer. The full package and `releases.win.json` are the files Velopack's GitHub update source reads.
+- The workflow installs [git-cliff](https://git-cliff.org) from its GitHub release. It pins the version and checks the download against the SHA-512 checksum file published with it, so updating git-cliff means changing both.
+
+### Versions and Release Notes
+
+[cliff.toml](../cliff.toml) sets git-cliff up to follow the table above:
+
+- Its commit parsers keep `feat` and `fix` commits, with or without a scope or `!`, and skip every other type and any commit that isn't Conventional Commits. What they keep becomes the release notes, grouped into Features and Fixes with breaking changes marked, and is also the workflow's test for whether there's anything to release.
+- `features_always_bump_minor` makes `feat` bump the minor version in 0.x too, and `breaking_always_bump_major = false` makes a breaking change bump the minor version in 0.x and the major version from 1.0.
+- `initial_tag` makes the first release v0.1.0. Until a tag exists, git-cliff returns it whatever the commits are, so the workflow counts the commits the parsers keep rather than trusting the version alone.
+- `tag_pattern` counts only `vX.Y.Z` tags as releases.
 
 ---
 
@@ -122,8 +162,12 @@ BoxBox follows the [Conventional Commits](https://www.conventionalcommits.org/) 
 ### Format
 
 ```
-type: short summary in present tense
+type(scope)!: short summary in present tense
 ```
+
+The scope and the `!` are optional. A scope names the area changed, as in `fix(deps):`, and `!` marks a breaking change.
+
+[PR Title](workflows/pr-title.yaml) checks every pull request title against this format, so git-cliff can parse everything that lands on `main`. It reads the types from the table below, so keep each type in that table's first column in backticks.
 
 A commit message is the summary line only, with no description. Pull requests squash merge with the title as the message and a blank body, so branch commit messages don't reach `main`, and the pull request description is where the why lives.
 

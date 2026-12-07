@@ -1,0 +1,37 @@
+name: PR Title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/CONTRIBUTING.md
+          sparse-checkout-cone-mode: false
+
+      - name: Check title is Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types=$(sed -n '/^### Types$/,/^### /p' .github/CONTRIBUTING.md | sed -n 's/^| \x60\([a-z]*\)\x60 |.*/\1/p' | paste -sd '|')
+          if [ -z "$types" ]; then
+            echo "::error::Found no types in the Types table of .github/CONTRIBUTING.md."
+            exit 1
+          fi
+          pattern="^($types)(\([^()[:space:]]+\))?!?: [^[:space:]]"
+          if [[ ! $TITLE =~ $pattern ]]; then
+            echo "::error::The title must read type: summary, with an optional (scope) and ! after the type, using a type from the Types table in .github/CONTRIBUTING.md: ${types//|/, }."
+            exit 1
+          fi

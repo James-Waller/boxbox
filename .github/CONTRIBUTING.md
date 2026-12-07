@@ -98,7 +98,7 @@ Dependabot's pull request titles decide whether an update [releases](#-versionin
 - Keep pull requests focused: one logical change each.
 - Fill in the pull request template, and delete any section that doesn't apply.
 - Pull requests are squash merged, so each lands on `main` as a single commit whose message is the pull request title. Write the title in Conventional Commits form, as it becomes both the commit message and the release note.
-- Mark a breaking change with `!` after the type, as in `feat!: change the recording file format`.
+- Mark a change that breaks something players rely on with `!` after the type, as [Format](#format) describes.
 - Only the maintainer merges.
 - `main` requires verified commits. GitHub signs the squash merge, so commits on your branch don't need signing.
 
@@ -110,12 +110,11 @@ BoxBox follows [Semantic Versioning](https://semver.org/). Merging a pull reques
 
 | Title | Version Bump |
 |---|---|
-| `fix:` | Patch, such as 0.1.0 to 0.1.1 |
+| `fix:` or `perf:` | Patch, such as 0.1.0 to 0.1.1 |
 | `feat:` | Minor, such as 0.1.0 to 0.2.0 |
-| `feat!:` or `fix!:` | Minor while the version is 0.x, major from 1.0 |
-| Any other type | No version bump |
+| `feat!:`, `fix!:` or `perf!:` | Minor while the version is 0.x, major from 1.0 |
 
-A scope doesn't change the bump, so `fix(deps):` is a patch. A breaking change of another type, such as `chore!:`, doesn't release.
+These are the types the [Types](#types) table marks as releasing, as they change code that ships. Every other type leaves the version as it is. A scope doesn't change the bump, so `fix(deps):` is a patch.
 
 - The first release is 0.1.0. Releases are expected throughout 0.x, so people can try BoxBox before 1.0.
 - The version lives only in the git tag, such as `v0.1.0`. No file in the repo holds it, so there are no version bump commits and nothing to drift out of step.
@@ -129,7 +128,7 @@ A scope doesn't change the bump, so `fix(deps):` is a patch. A breaking change o
 2. The build job works out the version, builds the installer as that version and uploads `BoxBox-win-Setup.exe` to the Artifacts section of the run's summary page. Download it and try it.
 3. Approve the publish job with **Review deployments**. It publishes the release with its notes, which creates the tag on the commit the installer was built from. Reject it instead, and nothing is published or tagged.
 
-- If nothing merged since the last tag would bump the version, as no `feat` or `fix` has landed, the build job fails with "Nothing to release", builds nothing and leaves nothing to approve. Merge a `feat` or `fix` first.
+- If nothing merged since the last tag would bump the version, as no `feat`, `fix` or `perf` has landed, the build job fails with "Nothing to release", builds nothing and leaves nothing to approve. Merge one first.
 - One release runs at a time. A second run waits until the first has finished, approval included.
 - If publishing fails part-way, the workflow deletes its draft release, so the publish job can be re-run.
 
@@ -148,8 +147,8 @@ A scope doesn't change the bump, so `fix(deps):` is a patch. A breaking change o
 
 [cliff.toml](../cliff.toml) sets git-cliff up to follow the table above:
 
-- Its commit parsers keep `feat` and `fix` commits, with or without a scope or `!`, and skip every other type and any commit that isn't Conventional Commits. What they keep becomes the release notes, grouped into Features and Fixes with breaking changes marked, and is also the workflow's test for whether there's anything to release.
-- `features_always_bump_minor` makes `feat` bump the minor version in 0.x too, and `breaking_always_bump_major = false` makes a breaking change bump the minor version in 0.x and the major version from 1.0.
+- Its commit parsers keep `feat`, `fix` and `perf` commits, with or without a scope or `!`, and skip every other type and any commit that isn't Conventional Commits. What they keep becomes the release notes, grouped into Features, Fixes and Performance with breaking changes marked, and is also the workflow's test for whether there's anything to release. Keep the parsers in step with the types the [Types](#types) table marks as releasing.
+- git-cliff bumps the patch version for any kept commit that isn't a `feat` or a breaking change, which covers `fix` and `perf`. `features_always_bump_minor` makes `feat` bump the minor version in 0.x too, and `breaking_always_bump_major = false` makes a breaking change bump the minor version in 0.x and the major version from 1.0.
 - `initial_tag` makes the first release v0.1.0. Until a tag exists, git-cliff returns it whatever the commits are, so the workflow counts the commits the parsers keep rather than trusting the version alone.
 - `tag_pattern` counts only `vX.Y.Z` tags as releases.
 
@@ -165,24 +164,28 @@ BoxBox follows the [Conventional Commits](https://www.conventionalcommits.org/) 
 type(scope)!: short summary in present tense
 ```
 
-The scope and the `!` are optional. A scope names the area changed, as in `fix(deps):`, and `!` marks a breaking change.
+The scope and the `!` are optional. A scope names the area changed, as in `fix(deps):`.
 
-[PR Title](workflows/pr-title.yaml) checks every pull request title against this format, so git-cliff can parse everything that lands on `main`. It reads the types from the table below, so keep each type in that table's first column in backticks.
+The version is for players, so `!` marks a change that breaks something players rely on, such as their recordings, their settings, the supported games or Windows versions, or the ports BoxBox uses, as in `feat!: change the recording file format`. Only types that release may carry it, as the table below marks. A change that breaks only contributors, such as a new SDK requirement, gets no `!`: say so in the pull request description instead.
+
+[PR Title](workflows/pr-title.yaml) checks every pull request title against this format, so git-cliff can parse everything that lands on `main`. It reads the types and which of them release from the table below, so keep each type in backticks in the first column and `Yes` or `No` in the last.
 
 A commit message is the summary line only, with no description. Pull requests squash merge with the title as the message and a blank body, so branch commit messages don't reach `main`, and the pull request description is where the why lives.
 
 ### Types
 
-| Type | When to Use |
-|------|------------|
-| `feat` | New functionality |
-| `fix` | Bug fix |
-| `perf` | Performance improvement |
-| `refactor` | Code change with no behaviour change |
-| `test` | Tests only |
-| `docs` | Documentation only |
-| `ci` | CI/CD workflows and pipeline configuration |
-| `chore` | Maintenance, dependencies, tooling and repo config |
+| Type | When to Use | Releases |
+|------|------------|----------|
+| `feat` | New functionality | Yes |
+| `fix` | Bug fix | Yes |
+| `perf` | Performance improvement | Yes |
+| `refactor` | Code change with no behaviour change | No |
+| `test` | Tests only | No |
+| `docs` | Documentation only | No |
+| `ci` | CI/CD workflows and pipeline configuration | No |
+| `chore` | Maintenance, dependencies, tooling and repo config | No |
+
+A type that releases bumps the version as [Versioning and Releases](#-versioning-and-releases) describes, and may carry `!`.
 
 ### Rules
 

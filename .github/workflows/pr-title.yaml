@@ -25,13 +25,16 @@ jobs:
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          types=$(sed -n '/^### Types$/,/^### /p' .github/CONTRIBUTING.md | sed -n 's/^| \x60\([a-z]*\)\x60 |.*/\1/p' | paste -sd '|')
-          if [ -z "$types" ]; then
-            echo "::error::Found no types in the Types table of .github/CONTRIBUTING.md."
+          rows=$(sed -n '/^### Types$/,/^### /p' .github/CONTRIBUTING.md)
+          types=$(sed -n 's/^| \x60\([a-z]*\)\x60 | .* | \(Yes\|No\) |$/\1/p' <<< "$rows" | paste -sd '|')
+          releasing_types=$(sed -n 's/^| \x60\([a-z]*\)\x60 | .* | Yes |$/\1/p' <<< "$rows" | paste -sd '|')
+          if [ -z "$types" ] || [ -z "$releasing_types" ]; then
+            echo "::error::Found no types, or no releasing types, in the Types table of .github/CONTRIBUTING.md."
             exit 1
           fi
-          pattern="^($types)(\([^()[:space:]]+\))?!?: [^[:space:]]"
+          scope='(\([^()[:space:]]+\))?'
+          pattern="^(($types)$scope|($releasing_types)$scope!): [^[:space:]]"
           if [[ ! $TITLE =~ $pattern ]]; then
-            echo "::error::The title must read type: summary, with an optional (scope) and ! after the type, using a type from the Types table in .github/CONTRIBUTING.md: ${types//|/, }."
+            echo "::error::The title must read type: summary, with an optional (scope) after the type, using a type from the Types table in .github/CONTRIBUTING.md: ${types//|/, }. Only a type that releases may carry ! after it: ${releasing_types//|/, }."
             exit 1
           fi

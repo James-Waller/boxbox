@@ -56,13 +56,13 @@ function write(path: string, data: Buffer): void {
   writeFileSync(prepareTarget(path), data)
 }
 
-const smallMarkSizes = [16, 32].map((size) => ({ svg: "mark-small.svg", size }))
-const markSizes = [48, 256].map((size) => ({ svg: "mark.svg", size }))
+const smallIconSizes = [16, 32].map((size) => ({ svg: "icon-small.svg", size }))
+const iconSizes = [48, 256].map((size) => ({ svg: "icon.svg", size }))
 
-write("src/BoxBox/boxbox.ico", packIco([...smallMarkSizes, ...markSizes]))
-write("web/public/favicon.ico", packIco(smallMarkSizes))
+write("src/BoxBox/boxbox.ico", packIco([...smallIconSizes, ...iconSizes]))
+write("web/public/favicon.ico", packIco(smallIconSizes))
 copyFileSync(
-  resolve(brandDirectory, "mark-small.svg"),
+  resolve(brandDirectory, "icon-small.svg"),
   prepareTarget("web/public/favicon.svg")
 )
 

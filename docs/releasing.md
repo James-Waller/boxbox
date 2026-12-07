@@ -57,5 +57,5 @@ When a type is added, or changes whether it releases, change three places togeth
 [Dependabot](../.github/dependabot.yaml)'s commit prefixes, which become its pull request titles, decide whether an update releases:
 
 - `fix(deps):` for what ships: NuGet packages and .NET tools, the web client's production dependencies and the .NET SDK, whose runtime the installer bundles. vpk ships too, as it builds the installer's Setup and Update executables.
-- `chore(deps-dev):` for the web client's development dependencies and `chore(deps):` for GitHub Actions, which don't release.
+- `chore(deps-dev):` for the development dependencies of the web client and the site, and `chore(deps):` for GitHub Actions, which don't release.
 - The web client's production and development dependencies are grouped separately, as a group mixing both would take the `fix` prefix. Velopack and vpk share a group, major updates included, so they stay at the same version.

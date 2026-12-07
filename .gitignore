@@ -20,6 +20,8 @@ coverage/
 .eslintcache
 .vite/
 vite.config.*.timestamp-*
+site/public/brand/
+.wrangler/
 npm-debug.log*
 
 .env

@@ -10,7 +10,11 @@ Built with .NET and React, as one process on your PC.
 
 ## 🚧 Status
 
-Early development. There's nothing to install yet. The [roadmap](docs/roadmap.md) shows what comes first.
+Early development. The latest release is the installable skeleton: it installs and opens in your browser, but it doesn't read the game yet. The [roadmap](docs/roadmap.md) shows what comes next.
+
+[Download BoxBox for Windows](https://github.com/James-Waller/boxbox/releases/latest/download/BoxBox-win-Setup.exe). The installer isn't signed, so Windows SmartScreen warns first: choose **More info**, then **Run anyway**.
+
+The website is at [boxboxhq.racing](https://boxboxhq.racing).
 
 ## 💬 Bugs and Ideas
 

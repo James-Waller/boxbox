@@ -1,0 +1,46 @@
+name: Build installer
+description: Builds the web client, publishes the app and packs the Windows installer into artifacts/installer.
+
+inputs:
+  version:
+    description: The version to pack, in SemVer form without a v prefix.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        global-json-file: global.json
+
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+        cache-dependency-path: web/package-lock.json
+
+    - name: Build web client
+      shell: bash
+      working-directory: web
+      run: |
+        npm ci
+        npm run build
+
+    - name: Restore
+      shell: bash
+      run: |
+        dotnet restore --locked-mode
+        dotnet tool restore
+
+    - name: Publish
+      shell: bash
+      run: dotnet publish src/BoxBox --no-restore --configuration Release --runtime win-x64 --self-contained --output artifacts/publish
+
+    - name: Pack
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        dotnet vpk "[win]" pack --packId BoxBox --packTitle BoxBox --packVersion "$VERSION" \
+          --packDir artifacts/publish --mainExe BoxBox.exe --runtime win-x64 --icon src/BoxBox/boxbox.ico \
+          --noPortable --delta None --outputDir artifacts/installer

@@ -1,6 +1,6 @@
 # 🏎️ Contributing to BoxBox
 
-Thanks for taking an interest in BoxBox! This guide covers how to build and test BoxBox, how changes reach `main`, how releases work, and the conventions for commits, issues, code and writing.
+Thanks for taking an interest in BoxBox! This guide covers how to build and test BoxBox, how changes reach `main`, how versioning works, and the conventions for commits, issues, code and writing.
 
 Issues and pull requests come from collaborators only, and GitHub enforces that. Everyone else is welcome in [Discussions](https://github.com/James-Waller/boxbox/discussions), where questions, bug reports and ideas start.
 
@@ -55,6 +55,7 @@ dotnet vpk "[win]" pack --packId BoxBox --packTitle BoxBox --packVersion 0.0.1-l
 - `"[win]"` builds a Windows package on any OS. Keep the quotes, or the shell reads the brackets as a file pattern.
 - `--packId` must never change once released, or new versions install beside old ones instead of updating them.
 - `VelopackApp.Build().Run()` must stay the first line of [Program.cs](../src/BoxBox/Program.cs), as Velopack starts the app with its own arguments during install and update.
+- CI and the release build the installer with the [build-installer](actions/build-installer/action.yaml) action, which runs these steps with the version it's given.
 
 ### Icons
 
@@ -74,14 +75,16 @@ The web client's `package-lock.json` works the same way: CI installs with `npm c
 
 - **app**: restores in locked mode, checks formatting with `dotnet format --verify-no-changes`, builds in Release and runs the tests.
 - **web**: installs the web client with `npm ci` on the Node.js version in `.nvmrc`, then lints, type checks, checks formatting and builds it.
-- **installer**: on pull requests only, builds the [installer](#installer) as version `0.0.1-ci.<run number>`. To try a pull request, download the Setup.exe from the Artifacts section of the run's summary page, where it's kept for 14 days.
+- **installer**: on pull requests only, builds the [installer](#installer) with the build-installer action as version `0.0.1-ci.<run number>`. To try a pull request, download the Setup.exe from the Artifacts section of the run's summary page, where it's kept for 14 days.
 - **secrets**: scans the pull request's commits, or the commits pushed to `main`, with [gitleaks](https://github.com/gitleaks/gitleaks). The workflow pins its version and checks the download against a checksum recorded from the release's checksums file, so updating gitleaks means changing both.
 
 Within the app and web jobs, each check depends only on the restore or install step, so one failing check doesn't hide the others' results.
 
 A new push to a pull request cancels the run for its previous push. Pushes to `main` are grouped by commit, so their runs are never cancelled.
 
-[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, NuGet packages and .NET tools, the web client's npm packages and the .NET SDK in `global.json`. It doesn't cover gitleaks, which is a download rather than an action, or the Node.js version in `.nvmrc`. It skips major updates to the .NET SDK and to `Microsoft.AspNetCore.*` packages, whose major version follows the target framework, so they move when `TargetFramework` in [Directory.Build.props](../Directory.Build.props) does.
+[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, including those the repo's own composite actions use, NuGet packages and .NET tools, the web client's npm packages and the .NET SDK in `global.json`. It doesn't cover gitleaks or git-cliff, which are downloads rather than actions, or the Node.js version in `.nvmrc`. It skips major updates to the .NET SDK and to `Microsoft.AspNetCore.*` packages, whose major version follows the target framework, so they move when `TargetFramework` in [Directory.Build.props](../Directory.Build.props) does.
+
+Its commit prefixes decide whether an update releases, as [Releasing](../docs/releasing.md#-dependabot) explains.
 
 ---
 
@@ -91,27 +94,15 @@ A new push to a pull request cancels the run for its previous push. Pushes to `m
 - Keep pull requests focused: one logical change each.
 - Fill in the pull request template, and delete any section that doesn't apply.
 - Pull requests are squash merged, so each lands on `main` as a single commit whose message is the pull request title. Write the title in Conventional Commits form, as it becomes both the commit message and the release note.
-- Mark a breaking change with `!` after the type, as in `feat!: change the recording file format`.
+- Mark a change that breaks something players rely on with `!` after the type, as [Format](#format) describes.
 - Only the maintainer merges.
 - `main` requires verified commits. GitHub signs the squash merge, so commits on your branch don't need signing.
 
 ---
 
-## 🚀 Versioning and Releases
+## 🚀 Versioning
 
-BoxBox follows [Semantic Versioning](https://semver.org/). Merging a pull request never releases. Releases are made on demand: when the maintainer decides to release, everything merged since the last tag becomes one release, whose version comes from the biggest bump among those pull requests' titles:
-
-| Title | Version Bump |
-|---|---|
-| `fix:` | Patch, such as 0.1.0 to 0.1.1 |
-| `feat:` | Minor, such as 0.1.0 to 0.2.0 |
-| `feat!:` or `fix!:` | Minor while the version is 0.x, major from 1.0 |
-| Any other type | No version bump |
-
-- The first release is 0.1.0. Releases are expected throughout 0.x, so people can try BoxBox before 1.0.
-- The version lives only in the git tag, such as `v0.1.0`. No file in the repo holds it, so there are no version bump commits and nothing to drift out of step.
-- [GitHub Releases](https://github.com/James-Waller/boxbox/releases) is the changelog, built from the pull request titles. There is no CHANGELOG file.
-- Breaking changes bump the minor version before 1.0, so 1.0 stays a deliberate step rather than the side effect of a breaking change.
+BoxBox follows [Semantic Versioning](https://semver.org/), and the version comes from pull request titles. Merging a pull request never releases: the maintainer releases on demand, and everything merged since the last release goes out together. The types the [Types](#types) table marks as releasing bump the version, and the others don't. [Releasing](../docs/releasing.md) has the details.
 
 ---
 
@@ -122,23 +113,31 @@ BoxBox follows the [Conventional Commits](https://www.conventionalcommits.org/) 
 ### Format
 
 ```
-type: short summary in present tense
+type(scope)!: short summary in present tense
 ```
+
+The scope and the `!` are optional. A scope names the area changed, as in `fix(deps):`.
+
+The version is for players, so `!` marks a change that breaks something players rely on, such as their recordings, their settings, the supported games or Windows versions, or the ports BoxBox uses, as in `feat!: change the recording file format`. Only types that release may carry it, as the table below marks. A change that breaks only contributors, such as a new SDK requirement, gets no `!`: say so in the pull request description instead.
+
+[PR Title](workflows/pr-title.yaml) checks every pull request title against this format, so the release tooling can parse everything that lands on `main`.
 
 A commit message is the summary line only, with no description. Pull requests squash merge with the title as the message and a blank body, so branch commit messages don't reach `main`, and the pull request description is where the why lives.
 
 ### Types
 
-| Type | When to Use |
-|------|------------|
-| `feat` | New functionality |
-| `fix` | Bug fix |
-| `perf` | Performance improvement |
-| `refactor` | Code change with no behaviour change |
-| `test` | Tests only |
-| `docs` | Documentation only |
-| `ci` | CI/CD workflows and pipeline configuration |
-| `chore` | Maintenance, dependencies, tooling and repo config |
+| Type | When to Use | Releases |
+|------|------------|----------|
+| `feat` | New functionality | Yes |
+| `fix` | Bug fix | Yes |
+| `perf` | Performance improvement | Yes |
+| `refactor` | Code change with no behaviour change | No |
+| `test` | Tests only | No |
+| `docs` | Documentation only | No |
+| `ci` | CI/CD workflows and pipeline configuration | No |
+| `chore` | Maintenance, dependencies, tooling and repo config | No |
+
+A type that releases bumps the version, as [Releasing](../docs/releasing.md) describes, and may carry `!`. The table explains each type, and `TYPES` and `RELEASING_TYPES` in [pr-title.yaml](workflows/pr-title.yaml) are the list the title check enforces.
 
 ### Rules
 
@@ -220,7 +219,7 @@ UI components come from [shadcn/ui](https://ui.shadcn.com/), configured by [comp
 - State rules in docs and point to the file that holds a list, naming the file and, where it helps, the constant or section. Do not copy lists that live in code or config, such as test values or enum members, as copies go stale.
 - Code carries its meaning in names: types, members, variables, constants and test names. Don't write comments, including XML doc comments and TODOs; a TODO is an issue.
 - The exception is a workaround: code that deliberately does something other than the obvious because something outside it is wrong, such as a value the spec has swapped or a bug in a tool. Start the comment with `Workaround:`, say what's wrong, and link the issue that tracks it, ours or upstream, so it can come out when that's fixed. If there's no issue yet, open one. `git grep "Workaround:"` lists them all.
-- A reason a config file needs goes in the part of Contributing that describes that file, not in a comment in it.
+- A reason a config file needs goes in the doc that describes that file, not in a comment in it.
 - Files generated by tools, such as `web/src/components/ui/`, keep their own comments. So do the prompts in issue and pull request templates, which `/pr` follows, and the version after a pinned action's SHA, which Dependabot keeps current.
 - Committed Claude Code files, such as `CLAUDE.md` and anything in `.claude/`, call the person working on BoxBox "the developer", never a name or "the user".
 - YAML files use `.yaml`, never `.yml`. The exception is files whose name GitHub fixes, such as `.github/ISSUE_TEMPLATE/config.yml` and the discussion forms in `.github/DISCUSSION_TEMPLATE/`.

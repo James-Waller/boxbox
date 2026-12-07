@@ -1,6 +1,6 @@
 # <img src="assets/brand/lockup.svg" alt="BoxBox" width="420">
 
-[![CI](https://github.com/James-Waller/boxbox/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/James-Waller/boxbox/actions/workflows/ci.yaml?query=branch%3Amain) [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/James-Waller/boxbox/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/James-Waller/boxbox/actions/workflows/ci.yaml?query=branch%3Amain) [![Release](https://img.shields.io/github/v/release/James-Waller/boxbox?label=release)](https://github.com/James-Waller/boxbox/releases/latest) [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
 **Your race engineer for the F1 games.**
 
@@ -21,7 +21,8 @@ Got a question, found a bug or have an idea? [Getting Help](.github/SUPPORT.md) 
 - 🏗️ [Architecture](docs/architecture.md): how BoxBox is designed, and why
 - 🗺️ [Roadmap](docs/roadmap.md): the current milestone and what comes after
 - 🎨 [Brand](docs/brand/README.md): the logo, colours and voice
-- 🤝 [Contributing](.github/CONTRIBUTING.md): branches, releases, commit conventions and code standards
+- 🤝 [Contributing](.github/CONTRIBUTING.md): branches, versioning, commit conventions and code standards
+- 🚀 [Releasing](docs/releasing.md): the maintainer's guide to making a release
 - 🔐 [Security](.github/SECURITY.md): how to report a vulnerability
 - 🧭 [Code of Conduct](.github/CODE_OF_CONDUCT.md)
 - 📡 [Specifications](docs/specs/README.md): the game telemetry formats BoxBox parses

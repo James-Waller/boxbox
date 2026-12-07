@@ -1,0 +1,163 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Require main
+        if: ${{ github.ref != 'refs/heads/main' }}
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::Releases run from main only, and this run is on $REF."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install git-cliff
+        env:
+          GIT_CLIFF_VERSION: 2.14.2
+          GIT_CLIFF_SHA512: 26d1f7c8ea2400f2ccb0b2e7f321635f600b583bf4cd1f7afaa5e8c24068ad1088a2504e0a4d9f4333d4bb20a80329327d9462634343ee3af91e1a7fbdc6f18a
+        run: |
+          archive="git-cliff-${GIT_CLIFF_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir -p "$RUNNER_TEMP/git-cliff"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/git-cliff/$archive" \
+            "https://github.com/orhun/git-cliff/releases/download/v${GIT_CLIFF_VERSION}/${archive}"
+          echo "${GIT_CLIFF_SHA512}  $RUNNER_TEMP/git-cliff/$archive" | sha512sum --check --strict
+          tar --extract --gzip --file "$RUNNER_TEMP/git-cliff/$archive" --directory "$RUNNER_TEMP/git-cliff" \
+            --strip-components 1 "git-cliff-${GIT_CLIFF_VERSION}/git-cliff"
+
+      - name: Work out version
+        id: version
+        run: |
+          git_cliff="$RUNNER_TEMP/git-cliff/git-cliff"
+          last_tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo "the first commit")
+          releasing_commits=$("$git_cliff" --unreleased --context | jq '[.[].commits[]] | length')
+          if [ "$releasing_commits" -eq 0 ]; then
+            echo "::error::Nothing to release: no feat, fix or perf has landed on main since $last_tag."
+            exit 1
+          fi
+          tag=$("$git_cliff" --bumped-version)
+          if git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
+            echo "::error::The tag $tag already exists."
+            exit 1
+          fi
+          mkdir -p artifacts/release
+          "$git_cliff" --unreleased --output artifacts/release/release-notes.md
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag from $releasing_commits releasing commits since $last_tag."
+
+      - uses: ./.github/actions/build-installer
+        with:
+          version: ${{ steps.version.outputs.version }}
+
+      - name: Stage release files
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: cp "artifacts/installer/BoxBox-$VERSION-full.nupkg" artifacts/installer/releases.win.json artifacts/release/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: artifacts/installer/BoxBox-win-Setup.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: artifacts/release
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions: {}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BoxBox-win-Setup.exe
+          path: release
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+
+      - name: Create draft release
+        id: draft
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          release_id=$(gh api --method POST "repos/$REPO/releases" \
+            -f tag_name="v$VERSION" -f target_commitish="$SHA" -f name="v$VERSION" \
+            -f body="$(cat release/release-notes.md)" -F draft=true -F prerelease=false --jq .id)
+          echo "release-id=$release_id" >> "$GITHUB_OUTPUT"
+
+      - name: Upload assets
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ steps.draft.outputs.release-id }}
+        run: |
+          for file in release/BoxBox-win-Setup.exe "release/BoxBox-$VERSION-full.nupkg" release/releases.win.json; do
+            gh api --method POST --silent \
+              "https://uploads.github.com/repos/$REPO/releases/$RELEASE_ID/assets?name=$(basename "$file")" \
+              --header "Content-Type: application/octet-stream" --input "$file"
+          done
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ steps.draft.outputs.release-id }}
+        run: |
+          gh api --method PATCH --silent "repos/$REPO/releases/$RELEASE_ID" \
+            -F draft=false -F prerelease=false -f make_latest=true
+          echo "Published v$VERSION: https://github.com/$REPO/releases/tag/v$VERSION"
+
+      - name: Delete draft after failure
+        if: ${{ failure() && steps.draft.outputs.release-id != '' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ steps.draft.outputs.release-id }}
+        run: |
+          if [ "$(gh api "repos/$REPO/releases/$RELEASE_ID" --jq .draft)" = "true" ]; then
+            gh api --method DELETE --silent "repos/$REPO/releases/$RELEASE_ID"
+          fi

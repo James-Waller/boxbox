@@ -160,4 +160,4 @@ The website, boxboxhq.racing, is built from `site/` in this repo.
 
 ## 🌿 Git, Versioning and Releases
 
-See [Contributing](../.github/CONTRIBUTING.md).
+See [Contributing](../.github/CONTRIBUTING.md) and [Releasing](releasing.md).

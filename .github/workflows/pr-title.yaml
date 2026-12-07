@@ -4,37 +4,25 @@ on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
 
-permissions:
-  contents: read
+permissions: {}
+
+env:
+  TYPES: feat fix perf refactor test docs ci chore
+  RELEASING_TYPES: feat fix perf
 
 jobs:
   title:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    defaults:
-      run:
-        shell: bash
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/CONTRIBUTING.md
-          sparse-checkout-cone-mode: false
-
       - name: Check title is Conventional Commits
+        shell: bash
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          rows=$(sed -n '/^### Types$/,/^### /p' .github/CONTRIBUTING.md)
-          types=$(sed -n 's/^| \x60\([a-z]*\)\x60 | .* | \(Yes\|No\) |$/\1/p' <<< "$rows" | paste -sd '|')
-          releasing_types=$(sed -n 's/^| \x60\([a-z]*\)\x60 | .* | Yes |$/\1/p' <<< "$rows" | paste -sd '|')
-          if [ -z "$types" ] || [ -z "$releasing_types" ]; then
-            echo "::error::Found no types, or no releasing types, in the Types table of .github/CONTRIBUTING.md."
-            exit 1
-          fi
           scope='(\([^()[:space:]]+\))?'
-          pattern="^(($types)$scope|($releasing_types)$scope!): [^[:space:]]"
+          pattern="^((${TYPES// /|})$scope|(${RELEASING_TYPES// /|})$scope!): [^[:space:]]"
           if [[ ! $TITLE =~ $pattern ]]; then
-            echo "::error::The title must read type: summary, with an optional (scope) after the type, using a type from the Types table in .github/CONTRIBUTING.md: ${types//|/, }. Only a type that releases may carry ! after it: ${releasing_types//|/, }."
+            echo "::error::The title must read type: summary, with an optional (scope) after the type, using one of these types: ${TYPES// /, }. Only a type that releases may carry ! after it: ${RELEASING_TYPES// /, }."
             exit 1
           fi

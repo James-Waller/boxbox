@@ -47,7 +47,7 @@ In the lockup, the mark's boxes run from the wordmark's cap height to its baseli
 ### How the Files Are Built
 
 - All geometry is plain paths, with no fonts or embedded images. The SVGs are the source of truth: edit them directly.
-- The mark, wordmark and lockup set fallback colours on its shapes, a mid grey and a mid Ember that read at 3:1 or better on white and on a dark taskbar, for icon converters that ignore CSS. A `prefers-color-scheme` media query then sharpens them to near-black or white plus Ember wherever CSS is supported.
+- The mark, wordmark and lockup set fallback colours on their shapes, a mid grey and a mid Ember that read at 3:1 or better on white and on a dark taskbar, for icon converters that ignore CSS. A `prefers-color-scheme` media query then sharpens them to near-black or white plus Ember wherever CSS is supported.
 - The icons have their own carbon background, so they use the dark colours only: white and Ember on carbon.
 
 ### Rules

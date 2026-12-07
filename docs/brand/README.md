@@ -20,10 +20,12 @@ A good race engineer on the radio: concise, clever, a bit of banter, always on y
 
 | File | Use |
 |---|---|
-| [mark.svg](../../assets/brand/mark.svg) | The icon at 48 px and up: the exe and installer icons, the README and the site |
-| [mark-small.svg](../../assets/brand/mark-small.svg) | The same design with heavier lines and wheels, for 16 and 32 px: the favicon and small Windows icons |
+| [mark.svg](../../assets/brand/mark.svg) | The mark on its own, for pages: the README and the site |
+| [mark-small.svg](../../assets/brand/mark-small.svg) | The same design with heavier lines and wheels, for drawing the mark at 16 and 32 px |
 | [wordmark.svg](../../assets/brand/wordmark.svg) | "BoxBox" with the race line, used everywhere, including the app's sidebar |
 | [lockup.svg](../../assets/brand/lockup.svg) | The mark and wordmark side by side, for the README header and the site |
+| [icon.svg](../../assets/brand/icon.svg) | The app icon at 48 px and up: the mark on a square carbon tile, for the exe and installer icons |
+| [icon-small.svg](../../assets/brand/icon-small.svg) | The app icon at 16 and 32 px, drawn from `mark-small.svg` with less padding: the favicon and small Windows icons |
 | [icon-maskable.svg](../../assets/brand/icon-maskable.svg) | A full-bleed app icon on carbon, with the mark inside the 80% safe zone, for installing the dashboard to a tablet or phone home screen |
 
 Other formats, such as `.ico` files and PNGs, are generated from these SVGs, never drawn separately. [Contributing](../../.github/CONTRIBUTING.md#icons) says how.
@@ -45,12 +47,13 @@ In the lockup, the mark's boxes run from the wordmark's cap height to its baseli
 ### How the Files Are Built
 
 - All geometry is plain paths, with no fonts or embedded images. The SVGs are the source of truth: edit them directly.
-- Each file except the maskable icon sets fallback colours on its shapes, a mid grey and a mid Ember that read at 3:1 or better on white and on a dark taskbar, for icon converters that ignore CSS. A `prefers-color-scheme` media query then sharpens them to near-black or white plus Ember wherever CSS is supported.
-- The maskable icon has its own carbon background, so it uses the dark colours only.
+- The mark, wordmark and lockup set fallback colours on their shapes, a mid grey and a mid Ember that read at 3:1 or better on white and on a dark taskbar, for icon converters that ignore CSS. A `prefers-color-scheme` media query then sharpens them to near-black or white plus Ember wherever CSS is supported.
+- The icons have their own carbon background, so they use the dark colours only: white and Ember on carbon.
 
 ### Rules
 
 - The logo always uses the brand colours and never follows the Team theme.
+- App icons always use the carbon tile, so they look the same on any background. Only the logo on a page follows the page's light or dark theme.
 - In the app, the wordmark is an inline component coloured by CSS variables, so it follows the app's own light or dark setting rather than the OS.
 - A logo shown as an image, such as in the README on GitHub, follows the visitor's OS setting through its media query, not the site's theme.
 

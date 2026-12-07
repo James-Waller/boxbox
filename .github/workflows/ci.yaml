@@ -97,9 +97,15 @@ jobs:
           cache-dependency-path: site/package-lock.json
 
       - name: Install
+        id: install
         run: npm ci
 
+      - name: Format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+
       - name: Check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run check
 
   installer:

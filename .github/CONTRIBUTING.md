@@ -67,10 +67,12 @@ The website, [boxboxhq.racing](https://boxboxhq.racing), is plain HTML, CSS and 
 
 ```bash
 npm ci
+npm run format
 npm run check
 npm run dev
 ```
 
+- `npm run format` fixes formatting in place with Prettier, and `npm run format:check` reports what it would change without changing it. [.prettierrc](../site/.prettierrc) has the web client's options without its Tailwind plugin, so keep the two in step.
 - `npm run check` runs `wrangler deploy --dry-run`, which validates the config and the files without deploying or signing in.
 - `npm run dev` serves the site at `http://localhost:8787` until you stop it with Ctrl+C.
 - Before each check, preview and deploy, Wrangler runs [copy-brand.mjs](../site/copy-brand.mjs), which copies [assets/brand](../assets/brand) into `site/public/brand`, which git ignores. The page uses the brand files themselves, so its logo and favicon can't drift from them. The copy is a Node script rather than a shell command so it works the same in any shell.
@@ -94,11 +96,11 @@ The `package-lock.json` files of the web client and the [site](#site) work the s
 
 - **app**: restores in locked mode, checks formatting with `dotnet format --verify-no-changes`, builds in Release and runs the tests.
 - **web**: installs the web client with `npm ci` on the Node.js version in `.nvmrc`, then lints, type checks, checks formatting and builds it.
-- **site**: installs the [site](#site)'s packages with `npm ci` on the Node.js version in `.nvmrc`, then checks it with `npm run check`.
+- **site**: installs the [site](#site)'s packages with `npm ci` on the Node.js version in `.nvmrc`, then checks formatting and runs `npm run check`.
 - **installer**: on pull requests only, builds the [installer](#installer) with the build-installer action as version `0.0.1-ci.<run number>`. To try a pull request, download the Setup.exe from the Artifacts section of the run's summary page, where it's kept for 14 days.
 - **secrets**: scans the pull request's commits, or the commits pushed to `main`, with [gitleaks](https://github.com/gitleaks/gitleaks). The workflow pins its version and checks the download against a checksum recorded from the release's checksums file, so updating gitleaks means changing both.
 
-Within the app and web jobs, each check depends only on the restore or install step, so one failing check doesn't hide the others' results.
+Within the app, web and site jobs, each check depends only on the restore or install step, so one failing check doesn't hide the others' results.
 
 A new push to a pull request cancels the run for its previous push. Pushes to `main` are grouped by commit, so their runs are never cancelled.
 
@@ -232,7 +234,8 @@ UI components come from [shadcn/ui](https://ui.shadcn.com/), configured by [comp
 - Use British English spelling and terminology in comments, docs and UI text. Keep external identifiers as they are (e.g. CSS `color`, library APIs).
 - Headings, table headers and form field labels use Title Case, with short joining words such as and, of, the, to, in and for in lower case unless they come first, as in `How to Make It Happen`. Commit messages, pull request titles and labels keep their own conventions.
 - Do not use em dashes (—). Use a spaced hyphen instead, as in `this - that`.
-- Do not hard-wrap prose in any format (Markdown, HTML, JSX, plain text). Write each paragraph or list item as a single line and let the editor wrap it. Code comments and commit messages are the exception: they follow the formatter and the commit message conventions above.
+- Do not hard-wrap prose in prose files (Markdown and plain text). Write each paragraph or list item as a single line and let the editor wrap it.
+- Files a formatter owns, such as HTML, JSX and TSX, CSS and YAML, follow the formatter's output, prose included: Prettier has no setting to leave text unwrapped in them, and fighting it costs more than the occasional reflowed paragraph. Code comments and commit messages follow the formatter and the commit message conventions above.
 - Docs describe what exists. Plans live only in [the architecture](../docs/architecture.md) and [the roadmap](../docs/roadmap.md).
 - Keep docs close to what they describe, and update the relevant README when behaviour changes.
 - Give every fact one home, and link to it from anywhere else rather than repeating it.

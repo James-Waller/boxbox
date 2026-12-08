@@ -4,7 +4,7 @@ Thanks for wanting to help with BoxBox! Whether this is your first contribution 
 
 This guide is an overview of the repo: how to build and test BoxBox, the conventions we follow, and the checks a pull request goes through. It doesn't walk through how the code works, so if anything in the code or this guide is unclear, ask in [Discussions](https://github.com/James-Waller/boxbox/discussions) and we'll gladly help. [The architecture](../docs/architecture.md) is a good place to start for how BoxBox is designed.
 
-Bug reports and ideas start in Discussions too, as [Getting Help](SUPPORT.md) describes. Issues and pull requests come from collaborators, and GitHub enforces that.
+Bug reports and ideas start in Discussions too, as [Getting Help](SUPPORT.md) describes. Issues and pull requests come from collaborators, and GitHub enforces that. If you'd like to contribute code, tell us in Discussions what you'd like to work on, and we can talk about adding you as a collaborator. You're also free to fork BoxBox and take it your own way under its [GPL-3.0 licence](../LICENSE).
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 

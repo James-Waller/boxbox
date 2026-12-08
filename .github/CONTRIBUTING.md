@@ -150,34 +150,24 @@ Titles are plain English, describing the problem or the work, such as `Lap times
 
 ## 🎨 Code Standards
 
-### 🔷 C# - Microsoft Conventions
+The build enforces the C# conventions in [.editorconfig](../.editorconfig), and `npm run lint` the TypeScript ones in [eslint.config.js](../web/eslint.config.js), so `dotnet format` and lint tell you what's wrong. Review checks the few the tools can't, listed below.
 
-C# follows the [Microsoft C# Coding Conventions](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions). Key points:
+### 🔷 C#
 
-- PascalCase for types, methods, and properties
-- camelCase for local variables and parameters
-- `_camelCase` for private fields (e.g. `_options`, `_channelWriter`)
-- Prefix interfaces with `I`, as in `IPacketParser`
-- Write types explicitly, with target-typed `new()` when the type is on the left, as in `List<Lap> laps = new();`. Use `var` only where a type can't be written, such as an anonymous type
-- Prefer expression-bodied members for simple one-liners
-- Async methods must be suffixed with `Async`
-- Always use explicit access modifiers
-- Use file-scoped namespace declarations - `namespace BoxBox;` not `namespace BoxBox { }`
-- Place `using` directives outside namespace declarations
-- Use string interpolation over concatenation
-- Use `using` statements over `try/finally` for `IDisposable` cleanup
+C# follows the [Microsoft C# Coding Conventions](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions). On top of what the build checks:
+
+- String interpolation over concatenation
+- `using` statements over `try/finally` for `IDisposable` cleanup
+- Expression-bodied members for simple one-liners
 
 ### 🟦 TypeScript / React
 
-Web client code follows the rules of its tools: [typescript-eslint](https://typescript-eslint.io/)'s configs, React's [Rules of React](https://react.dev/reference/rules) and [Prettier](https://prettier.io/) for formatting. On top of those:
+Web client code follows [typescript-eslint](https://typescript-eslint.io/)'s configs, React's [Rules of React](https://react.dev/reference/rules) and [Prettier](https://prettier.io/). On top of what lint checks:
 
-- Functional components only - no class components
+- Function components only, no class components
 - Props interfaces named `ComponentNameProps`
-- `const` by default, `let` only when reassignment is needed, never `var`
-- Explicit return types on all functions
-- No `any` - use proper types or `unknown`
 - One component per file
-- Named exports preferred over default exports (except page components)
+- Named exports rather than default exports, except for page components
 - File names in kebab-case, as in `app-sidebar.tsx`, matching the files shadcn/ui writes
 
 UI work follows the [brand guide](../docs/brand/README.md).

@@ -2,7 +2,7 @@ namespace BoxBox.Browser;
 
 public static class BrowserAddress
 {
-    private static readonly string[] _wildcardHosts = ["0.0.0.0", "[::]", "+", "*"];
+    private static readonly string[] s_wildcardHosts = ["0.0.0.0", "[::]", "+", "*"];
 
     public static Uri? Choose(IEnumerable<string> serverAddresses)
     {
@@ -19,7 +19,7 @@ public static class BrowserAddress
             return null;
         }
 
-        string host = _wildcardHosts.Contains(chosen.Host) ? "localhost" : chosen.Host;
+        string host = s_wildcardHosts.Contains(chosen.Host) ? "localhost" : chosen.Host;
 
         return new UriBuilder(chosen.Scheme, host, chosen.Port).Uri;
     }

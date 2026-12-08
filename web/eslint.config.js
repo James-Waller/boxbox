@@ -22,6 +22,7 @@ export default defineConfig([
     },
   },
   {
+    // Written by shadcn add, which overwrites them, so they stay as the registry ships them.
     files: ["src/components/ui/**"],
     rules: {
       "@typescript-eslint/explicit-function-return-type": "off",

@@ -23,6 +23,7 @@ updates:
       prefix-development: chore
       include: scope
     groups:
+      # Separate groups, as a group mixing both would take the fix prefix and release for a development update.
       npm-production:
         dependency-type: production
         update-types: [minor, patch]
@@ -43,9 +44,11 @@ updates:
     schedule:
       interval: weekly
     commit-message:
+      # The installer bundles the SDK's runtime, so its updates ship.
       prefix: fix
       include: scope
     ignore:
+      # Its major version follows TargetFramework in Directory.Build.props, so it moves with that.
       - dependency-name: "*"
         update-types: [version-update:semver-major]
 
@@ -57,10 +60,12 @@ updates:
       prefix: fix
       include: scope
     groups:
+      # vpk must stay at the Velopack package's version, so they update together, majors included.
       velopack:
         patterns: [Velopack, vpk]
       nuget:
         update-types: [minor, patch]
     ignore:
+      # Their major version follows TargetFramework in Directory.Build.props, so they move with that.
       - dependency-name: Microsoft.AspNetCore.*
         update-types: [version-update:semver-major]

@@ -54,9 +54,11 @@ dotnet_diagnostic.IDE0005.severity = warning
 [*.{csproj,props,targets,slnx}]
 indent_size = 2
 
+# Prettier formats these, so only indentation is set here.
 [*.{ts,tsx,js,jsx,css,html,json,jsonc}]
 indent_size = 2
 
+# GitHub fixes some file names as .yml.
 [*.{yaml,yml}]
 indent_size = 2
 

@@ -14,6 +14,7 @@ export default defineConfig({
   },
   build: {
     outDir: resolve(import.meta.dirname, "../src/BoxBox/wwwroot"),
+    // Vite empties an outDir outside its root only when told to.
     emptyOutDir: true,
   },
   server: {

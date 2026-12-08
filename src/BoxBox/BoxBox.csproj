@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
+    <!-- The web client's build generates the icon, so the .NET build works without it. -->
     <ApplicationIcon Condition="Exists('boxbox.ico')">boxbox.ico</ApplicationIcon>
+    <!-- So the lock file covers the installer's win-x64 publish. -->
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <PublishDocumentationFile>false</PublishDocumentationFile>
   </PropertyGroup>

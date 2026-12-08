@@ -63,7 +63,7 @@ The icons are generated from the SVGs in [assets/brand](../assets/brand) each ti
 
 ### Site
 
-The website, [boxboxhq.racing](https://boxboxhq.racing), is plain HTML, CSS and JavaScript in [site/public](../site/public), with no framework or build. It's an assets-only Cloudflare Worker, configured by [wrangler.jsonc](../site/wrangler.jsonc), which attaches the custom domain. You need the Node.js version in `.nvmrc`. From `site/`:
+The website, [boxboxhq.racing](https://boxboxhq.racing), is plain HTML, CSS and JavaScript in [site](../site), which the [Site](workflows/site.yaml) workflow deploys to Cloudflare on each push to `main` that changes it. From `site/`:
 
 ```bash
 npm ci
@@ -72,15 +72,11 @@ npm run check
 npm run dev
 ```
 
-- `npm run format` fixes formatting in place with Prettier, and `npm run format:check` reports what it would change without changing it. [.prettierrc](../site/.prettierrc) has the web client's options without its Tailwind plugin, so keep the two in step.
-- `npm run check` runs `wrangler deploy --dry-run`, which validates the config and the files without deploying or signing in.
-- `npm run dev` serves the site at `http://localhost:8787` until you stop it with Ctrl+C.
-- Before each check, preview and deploy, Wrangler runs [copy-brand.mjs](../site/copy-brand.mjs), which copies [assets/brand](../assets/brand) into `site/public/brand`, which git ignores. The page uses the brand files themselves, so its logo and favicon can't drift from them. The copy is a Node script rather than a shell command so it works the same in any shell.
-- The page follows the visitor's light or dark setting. Its colours are copied from [colours.html](../docs/brand/colours.html) into [site.css](../site/public/site.css), so update them there when a token the site uses changes.
-- [site.js](../site/public/site.js) fetches the lockup and inlines it without its own style rules, so the page's CSS colours it. As an image, Safari ignores the SVG's light and dark rules and draws its fallback colours. If the fetch fails or JavaScript is off, the image stays.
-- [_headers](../site/public/_headers) sets a Content Security Policy that allows only the site's own files, so the page can't use inline scripts or styles.
+- `npm run format` fixes formatting with Prettier, and `npm run format:check` only reports it.
+- `npm run check` validates the site with a deploy dry run.
+- `npm run dev` serves it at `http://localhost:8787` until you stop it with Ctrl+C.
 
-[Site](workflows/site.yaml) deploys on each push to `main` that changes `site/`, `assets/brand/` or the workflow itself, and can be run by hand from `main`. It runs in the `site` environment, with the `CLOUDFLARE_ACCOUNT_ID` variable and the `CLOUDFLARE_API_TOKEN` secret. The site isn't part of the app, so its changes use a type that doesn't release, such as `docs`.
+The site doesn't ship to players, so its changes use a type that doesn't release, such as `docs`.
 
 ### Lock Files
 

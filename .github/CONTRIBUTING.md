@@ -1,8 +1,10 @@
 # 🏎️ Contributing to BoxBox
 
-This guide covers what you need to build and test BoxBox and get a pull request accepted: setup, commands, conventions and the rules CI and review enforce. It assumes you read code: how things work and why live in the code, its config and [the architecture](../docs/architecture.md).
+Thanks for wanting to help with BoxBox! Whether this is your first contribution or you've been coding for years, you're welcome here.
 
-Questions, bug reports and ideas start in [Discussions](https://github.com/James-Waller/boxbox/discussions), as [Getting Help](SUPPORT.md) describes. Issues and pull requests come from collaborators only, and GitHub enforces that.
+This guide is an overview of the repo: how to build and test BoxBox, the conventions we follow, and the checks a pull request goes through. It doesn't walk through how the code works, so if anything in the code or this guide is unclear, ask in [Discussions](https://github.com/James-Waller/boxbox/discussions) and we'll gladly help. [The architecture](../docs/architecture.md) is a good place to start for how BoxBox is designed.
+
+Bug reports and ideas start in Discussions too, as [Getting Help](SUPPORT.md) describes. Issues and pull requests come from collaborators, and GitHub enforces that.
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -19,8 +21,8 @@ dotnet build
 dotnet test
 ```
 
-- `dotnet format` fixes formatting and code style in place. The build treats warnings as errors and enforces code style, so a style problem fails the build.
-- `dotnet run --project src/BoxBox` starts the app in Development, which serves until you stop it with Ctrl+C.
+- The build treats warnings as errors and enforces code style, so either fails it. `dotnet format` fixes style problems for you.
+- `dotnet run --project src/BoxBox` starts the app.
 
 ### Web Client
 
@@ -34,9 +36,8 @@ npm run format
 npm run build
 ```
 
-- `npm run format` fixes formatting in place, and `npm run format:check` only reports it, as CI does.
-- `npm run build` builds the client into `src/BoxBox/wwwroot`, where the app serves it. Build it before starting the app to see it.
-- `npm run dev` starts Vite's dev server with hot reload, which serves until you stop it with Ctrl+C. It forwards `/api` and `/health` to the app, so start the app in a second terminal.
+- The app serves the built client, so run `npm run build` before starting the app to see it.
+- `npm run dev` starts a dev server with hot reload. It forwards `/api` and `/health` to the app, so start the app in a second terminal.
 
 ### Installer
 
@@ -51,6 +52,7 @@ dotnet vpk "[win]" pack --packId BoxBox --packTitle BoxBox --packVersion 0.0.1-l
 - `artifacts/installer/BoxBox-win-Setup.exe` installs and starts BoxBox. It's unsigned, so Windows SmartScreen warns first.
 - Keep the quotes around `"[win]"`, or the shell reads the brackets as a file pattern.
 - `VelopackApp.Build().Run()` must stay the first line of [Program.cs](../src/BoxBox/Program.cs), as Velopack starts the app with its own arguments during install and update.
+- Keep vpk, pinned in [.config/dotnet-tools.json](../.config/dotnet-tools.json), at the same version as the `Velopack` package.
 - CI and releases run the same steps through the [build-installer](actions/build-installer/action.yaml) action.
 
 ### Icons
@@ -68,19 +70,10 @@ npm run check
 npm run dev
 ```
 
-- `npm run format` fixes formatting in place, and `npm run format:check` only reports it.
 - `npm run check` validates the site with a deploy dry run.
-- `npm run dev` serves it at `http://localhost:8787` until you stop it with Ctrl+C.
+- `npm run dev` serves it at `http://localhost:8787`.
 
 The site doesn't ship to players, so its changes use a type that doesn't release, such as `docs`.
-
-### Lock Files
-
-CI restores and installs in locked mode, so a lock file that doesn't match its packages fails the build. Commit updated lock files with any package change:
-
-- .NET package versions live in [Directory.Packages.props](../Directory.Packages.props). After adding, removing or updating one, run `dotnet restore` and commit the changed `packages.lock.json` files.
-- npm packages: commit the `package-lock.json` of the web client or the site.
-- .NET tools are pinned in [.config/dotnet-tools.json](../.config/dotnet-tools.json), which `dotnet tool restore` installs. Keep vpk at the same version as the `Velopack` package.
 
 ### CI Checks
 

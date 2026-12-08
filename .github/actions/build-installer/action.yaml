@@ -36,6 +36,7 @@ runs:
       shell: bash
       run: dotnet publish src/BoxBox --no-restore --configuration Release --runtime win-x64 --self-contained --output artifacts/publish
 
+    # Never change packId once released: a new one installs beside old versions instead of updating them.
     - name: Pack
       shell: bash
       env:

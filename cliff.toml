@@ -21,6 +21,9 @@ commit_parsers = [
 ]
 
 [bump]
+# feat bumps the minor version in 0.x too, rather than the patch.
 features_always_bump_minor = true
+# A breaking change bumps the minor version until 1.0, so 1.0 is a deliberate step rather than a side effect.
 breaking_always_bump_major = false
+# git-cliff returns this until a tag exists, whatever the commits, so the Release workflow counts releasing commits instead.
 initial_tag = "v0.1.0"

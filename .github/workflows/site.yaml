@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - site/**
+      # The site's build copies the brand files, so changing them redeploys it.
       - assets/brand/**
       - .github/workflows/site.yaml
   workflow_dispatch:

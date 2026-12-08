@@ -61,28 +61,46 @@ dotnet vpk "[win]" pack --packId BoxBox --packTitle BoxBox --packVersion 0.0.1-l
 
 The icons are generated from the SVGs in [assets/brand](../assets/brand) each time the web client builds or its dev server starts, so they're never committed and can't go stale. [generate-icons.ts](../web/scripts/generate-icons.ts) lists them, and `npm run icons` from `web/` generates them on their own. [BoxBox.csproj](../src/BoxBox/BoxBox.csproj) sets the exe icon only when it exists, so the .NET build doesn't need the web client.
 
+### Site
+
+The website, [boxboxhq.racing](https://boxboxhq.racing), is plain HTML, CSS and JavaScript in [site](../site), which the [Site](workflows/site.yaml) workflow deploys to Cloudflare on each push to `main` that changes it. From `site/`:
+
+```bash
+npm ci
+npm run format
+npm run check
+npm run dev
+```
+
+- `npm run format` fixes formatting with Prettier, and `npm run format:check` only reports it.
+- `npm run check` validates the site with a deploy dry run.
+- `npm run dev` serves it at `http://localhost:8787` until you stop it with Ctrl+C.
+
+The site doesn't ship to players, so its changes use a type that doesn't release, such as `docs`.
+
 ### Lock Files
 
 Each .NET project has a `packages.lock.json`, and CI restores in locked mode, so it fails when a lock file doesn't match the packages. Package versions live in [Directory.Packages.props](../Directory.Packages.props). After adding, removing or updating a package, run `dotnet restore` and commit the updated lock files with the change.
 
 Local .NET tools, such as vpk, are pinned in [.config/dotnet-tools.json](../.config/dotnet-tools.json), which `dotnet tool restore` installs. Keep it in `.config/`, where Dependabot looks for it, and keep vpk at the same version as the `Velopack` package. `BoxBox.csproj` lists win-x64 in `RuntimeIdentifiers` so the lock file covers the installer's publish.
 
-The web client's `package-lock.json` works the same way: CI installs with `npm ci`, which fails when the lock file doesn't match `package.json`. Commit the updated lock file with any package change.
+The `package-lock.json` files of the web client and the [site](#site) work the same way: CI installs with `npm ci`, which fails when a lock file doesn't match its `package.json`. Commit the updated lock file with any package change.
 
 ### CI Checks
 
-[CI](workflows/ci.yaml) runs on every pull request and every push to `main`, in four jobs:
+[CI](workflows/ci.yaml) runs on every pull request and every push to `main`, in five jobs:
 
 - **app**: restores in locked mode, checks formatting with `dotnet format --verify-no-changes`, builds in Release and runs the tests.
 - **web**: installs the web client with `npm ci` on the Node.js version in `.nvmrc`, then lints, type checks, checks formatting and builds it.
+- **site**: installs the [site](#site)'s packages with `npm ci` on the Node.js version in `.nvmrc`, then checks formatting and runs `npm run check`.
 - **installer**: on pull requests only, builds the [installer](#installer) with the build-installer action as version `0.0.1-ci.<run number>`. To try a pull request, download the Setup.exe from the Artifacts section of the run's summary page, where it's kept for 14 days.
 - **secrets**: scans the pull request's commits, or the commits pushed to `main`, with [gitleaks](https://github.com/gitleaks/gitleaks). The workflow pins its version and checks the download against a checksum recorded from the release's checksums file, so updating gitleaks means changing both.
 
-Within the app and web jobs, each check depends only on the restore or install step, so one failing check doesn't hide the others' results.
+Within the app, web and site jobs, each check depends only on the restore or install step, so one failing check doesn't hide the others' results.
 
 A new push to a pull request cancels the run for its previous push. Pushes to `main` are grouped by commit, so their runs are never cancelled.
 
-[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, including those the repo's own composite actions use, NuGet packages and .NET tools, the web client's npm packages and the .NET SDK in `global.json`. It doesn't cover gitleaks or git-cliff, which are downloads rather than actions, or the Node.js version in `.nvmrc`. It skips major updates to the .NET SDK and to `Microsoft.AspNetCore.*` packages, whose major version follows the target framework, so they move when `TargetFramework` in [Directory.Build.props](../Directory.Build.props) does.
+[Dependabot](dependabot.yaml) opens weekly pull requests for GitHub Actions, including those the repo's own composite actions use, NuGet packages and .NET tools, the npm packages of the web client and the site, and the .NET SDK in `global.json`. It doesn't cover gitleaks or git-cliff, which are downloads rather than actions, or the Node.js version in `.nvmrc`. It skips major updates to the .NET SDK and to `Microsoft.AspNetCore.*` packages, whose major version follows the target framework, so they move when `TargetFramework` in [Directory.Build.props](../Directory.Build.props) does.
 
 Its commit prefixes decide whether an update releases, as [Releasing](../docs/releasing.md#-dependabot) explains.
 
@@ -212,7 +230,8 @@ UI components come from [shadcn/ui](https://ui.shadcn.com/), configured by [comp
 - Use British English spelling and terminology in comments, docs and UI text. Keep external identifiers as they are (e.g. CSS `color`, library APIs).
 - Headings, table headers and form field labels use Title Case, with short joining words such as and, of, the, to, in and for in lower case unless they come first, as in `How to Make It Happen`. Commit messages, pull request titles and labels keep their own conventions.
 - Do not use em dashes (—). Use a spaced hyphen instead, as in `this - that`.
-- Do not hard-wrap prose in any format (Markdown, HTML, JSX, plain text). Write each paragraph or list item as a single line and let the editor wrap it. Code comments and commit messages are the exception: they follow the formatter and the commit message conventions above.
+- Do not hard-wrap prose in prose files (Markdown and plain text). Write each paragraph or list item as a single line and let the editor wrap it.
+- Files a formatter owns, such as HTML, JSX and TSX, CSS and YAML, follow the formatter's output, prose included: Prettier has no setting to leave text unwrapped in them, and fighting it costs more than the occasional reflowed paragraph. Code comments and commit messages follow the formatter and the commit message conventions above.
 - Docs describe what exists. Plans live only in [the architecture](../docs/architecture.md) and [the roadmap](../docs/roadmap.md).
 - Keep docs close to what they describe, and update the relevant README when behaviour changes.
 - Give every fact one home, and link to it from anywhere else rather than repeating it.

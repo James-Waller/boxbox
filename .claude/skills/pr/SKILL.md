@@ -10,8 +10,9 @@ Push the current branch and open its pull request against `main`, or update the 
 ## 1. Check the Branch
 
 - Get the branch name with `git rev-parse --abbrev-ref HEAD`. If it is `main`, stop and say so.
+- Otherwise check it matches `<type>/<short-description>`, as "Branches and Pull Requests" in `.github/CONTRIBUTING.md` describes: a type from `TYPES` in `.github/workflows/pull-request.yaml`, a `/`, then a lower-case kebab-case description of letters, digits and single hyphens. If it doesn't, stop before pushing and say so, as the Pull Request check would fail. Never rename the branch; that is the developer's decision.
 - Run `git status --porcelain`. Lines starting `??` are untracked files; any other line is an uncommitted change to a tracked file. If there are changes to tracked files, stop, say so and list them. Untracked files do not block: mention them and carry on.
-- If both conditions apply, say both.
+- If more than one of these applies, say each.
 
 ## 2. Check the Branch Is Up to Date With `main`
 
@@ -38,6 +39,7 @@ Read `.github/pull_request_template.md` now and fill in its sections in order. A
 
 - Use the Conventional Commits form from "Commit Messages" in `.github/CONTRIBUTING.md`, as the title becomes the squash commit and the release note.
 - Take the type from the linked issue's type label, whose description on the Labels page names the prefix. Without an issue, choose the type from the diff.
+- If the type is in `RELEASING_TYPES` in `.github/workflows/pull-request.yaml` and there is no linked issue, say the Pull Request check will fail until the description closes one.
 - Issue titles are plain English, so write the summary from the commits and diff rather than copying the issue's title.
 
 ## 6. Push the Branch

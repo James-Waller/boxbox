@@ -1,0 +1,87 @@
+name: Pull Request
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+env:
+  TYPES: feat fix perf refactor test docs ci chore
+  RELEASING_TYPES: feat fix perf
+
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: read
+    steps:
+      - name: PR Title Format
+        shell: bash
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          scope='(\([^()[:space:]]+\))?'
+          pattern="^((${TYPES// /|})$scope|(${RELEASING_TYPES// /|})$scope!): [^[:space:]]"
+          if [[ ! $TITLE =~ $pattern ]]; then
+            echo "::error::The title must read type: summary, with an optional (scope) after the type, using one of these types: ${TYPES// /, }. Only a type that releases may carry ! after it: ${RELEASING_TYPES// /, }."
+            exit 1
+          fi
+
+      # Each check runs even if an earlier one failed, so one run reports every problem.
+      # Dependabot names its own branches and opens its pull requests without an issue.
+      - name: Branch Name Format
+        if: ${{ !cancelled() && github.event.pull_request.user.login != 'dependabot[bot]' }}
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          pattern="^(${TYPES// /|})/[a-z0-9]+(-[a-z0-9]+)*$"
+          if [[ ! $BRANCH =~ $pattern ]]; then
+            echo "::error::The branch must be named type/short-description, with a lower-case kebab-case description, using one of these types: ${TYPES// /, }. This one is $BRANCH."
+            exit 1
+          fi
+
+      - name: Linked Issue Ticked
+        if: ${{ !cancelled() && github.event.pull_request.user.login != 'dependabot[bot]' }}
+        shell: bash
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releasing="^(${RELEASING_TYPES// /|})(\([^()[:space:]]+\))?!?: "
+          if [[ ! $TITLE =~ $releasing ]]; then
+            echo "Only a pull request whose type releases must close an issue: ${RELEASING_TYPES// /, }."
+            exit 0
+          fi
+
+          strip_comments() { perl -0pe 's/<!--.*?-->//gs'; }
+          issues=$(strip_comments <<< "$BODY" | grep -oiE '\b(closes|fixes|resolves)[[:space:]]+#[0-9]+\b' | grep -oE '[0-9]+$' | sort -un || true)
+          if [[ -z $issues ]]; then
+            echo "::error::A pull request whose type releases must close an issue, with Closes, Fixes or Resolves #N in its description."
+            exit 1
+          fi
+
+          failed=0
+          for number in $issues; do
+            if ! issue=$(gh api "repos/$REPO/issues/$number" 2> /dev/null); then
+              echo "::error::Couldn't read issue #$number in $REPO."
+              failed=1
+              continue
+            fi
+            if jq -e 'has("pull_request")' <<< "$issue" > /dev/null; then
+              echo "::error::#$number is a pull request, not an issue."
+              failed=1
+              continue
+            fi
+            unticked=$(jq -r '.body // ""' <<< "$issue" | strip_comments | grep -cE '^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+\[ \]([[:space:]]|$)' || true)
+            if (( unticked > 0 )); then
+              boxes=$([[ $unticked == 1 ]] && echo box || echo boxes)
+              echo "::error::Issue #$number has $unticked unticked $boxes. Tick them, then re-run this job."
+              failed=1
+            fi
+          done
+          exit "$failed"

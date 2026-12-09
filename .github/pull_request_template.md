@@ -10,6 +10,6 @@
 
 <!-- One line per command actually run, with its result, plus anything checked by hand. Never list a test that wasn't run. -->
 
-## 📝 Notes
+## 📋 Notes
 
 <!-- Only follow-ups or surprises worth knowing. Delete the section if there are none. -->

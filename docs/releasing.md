@@ -1,6 +1,6 @@
 # 🚀 BoxBox - Releasing
 
-The maintainer's guide to releasing BoxBox. [Contributing](../.github/CONTRIBUTING.md#-versioning) says how pull request titles set the version. The reasons behind each setting are comments in [release.yaml](../.github/workflows/release.yaml), [cliff.toml](../cliff.toml) and [dependabot.yaml](../.github/dependabot.yaml).
+The owner's guide to releasing BoxBox. [Contributing](../.github/CONTRIBUTING.md#-versioning) says how pull request titles set the version. The reasons behind each setting are comments in [release.yaml](../.github/workflows/release.yaml), [cliff.toml](../cliff.toml) and [dependabot.yaml](../.github/dependabot.yaml).
 
 ## 📦 How to Release
 

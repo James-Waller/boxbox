@@ -5,7 +5,7 @@ description: Push the current branch and open or update its pull request against
 
 # Open a Pull Request
 
-Push the current branch and open its pull request against `main`, or update the one already open. Never merge, approve or enable auto-merge on it: only the developer does those.
+Push the current branch and open its pull request against `main`, or update the one already open. Never approve it, which the reviewer does, or merge or enable auto-merge on it, which only the owner does.
 
 ## 1. Check the Branch
 

@@ -53,17 +53,17 @@ Tensions can occur between community members even when they are trying their bes
 
 When an incident does occur, it is important to report it promptly. To report a possible violation, **email [conduct@boxboxhq.racing](mailto:conduct@boxboxhq.racing).**
 
-The maintainer takes reports of violations seriously and will make every effort to respond in a timely manner, investigating every report by reviewing messages, logs and recordings, or by talking to witnesses and other participants. The maintainer will keep investigation and enforcement actions as transparent as possible while prioritising safety and confidentiality. In order to honour these values, enforcement actions are carried out in private with the involved parties, but communicating to the whole community may be part of a mutually agreed upon resolution.
+The owner takes reports of violations seriously and will make every effort to respond in a timely manner, investigating every report by reviewing messages, logs and recordings, or by talking to witnesses and other participants. The owner will keep investigation and enforcement actions as transparent as possible while prioritising safety and confidentiality. In order to honour these values, enforcement actions are carried out in private with the involved parties, but communicating to the whole community may be part of a mutually agreed upon resolution.
 
 ---
 
 ## ⚖️ Addressing and Repairing Harm
 
-If an investigation by the maintainer finds that this Code of Conduct has been violated, the following enforcement ladder may be used to determine how best to repair harm, based on the incident's impact on the individuals involved and the community as a whole. Depending on the severity of a violation, lower rungs on the ladder may be skipped.
+If an investigation by the owner finds that this Code of Conduct has been violated, the following enforcement ladder may be used to determine how best to repair harm, based on the incident's impact on the individuals involved and the community as a whole. Depending on the severity of a violation, lower rungs on the ladder may be skipped.
 
 **1 - Warning** ⚠️
 - **Event**: A violation involving a single incident or series of incidents
-- **Consequence**: A private, written warning from the maintainer
+- **Consequence**: A private, written warning from the owner
 - **Repair**: Examples of repair include a private written apology, acknowledgement of responsibility, and seeking clarification on expectations
 
 **2 - Temporarily Limited Activities** ⏸️
@@ -72,16 +72,16 @@ If an investigation by the maintainer finds that this Code of Conduct has been v
 - **Repair**: Examples of repair may include making an apology, using the cooldown period to reflect on actions and impact, and being thoughtful about re-entering community spaces after the period is over
 
 **3 - Temporary Suspension** 🔴
-- **Event**: A pattern of repeated violation which the maintainer has tried to address with warnings, or a single serious violation
+- **Event**: A pattern of repeated violation which the owner has tried to address with warnings, or a single serious violation
 - **Consequence**: A private written warning with conditions for return from suspension. In general, temporary suspensions give the person being suspended time to reflect upon their behaviour and possible corrective actions
 - **Repair**: Examples of repair include respecting the spirit of the suspension, meeting the specified conditions for return, and being thoughtful about how to reintegrate with the community when the suspension is lifted
 
 **4 - Permanent Ban** ⛔
-- **Event**: A pattern of repeated code of conduct violations that other steps on the ladder have failed to resolve, or a violation so serious that the maintainer determines there is no way to keep the community safe with this person as a member
+- **Event**: A pattern of repeated code of conduct violations that other steps on the ladder have failed to resolve, or a violation so serious that the owner determines there is no way to keep the community safe with this person as a member
 - **Consequence**: Access to all community spaces, tools, and communication channels is removed. In general, permanent bans should be rarely used, should have strong reasoning behind them, and should only be resorted to if working through other remedies has failed to change the behaviour
 - **Repair**: There is no possible repair in cases of this severity
 
-This enforcement ladder is intended as a guideline. It does not limit the maintainer's ability to use their discretion and judgement, in keeping with the best interests of our community.
+This enforcement ladder is intended as a guideline. It does not limit the owner's ability to use their discretion and judgement, in keeping with the best interests of our community.
 
 ---
 

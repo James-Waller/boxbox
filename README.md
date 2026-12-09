@@ -26,7 +26,7 @@ Got a question, found a bug or have an idea? [Getting Help](.github/SUPPORT.md) 
 - 🗺️ [Roadmap](docs/roadmap.md): the current milestone and what comes after
 - 🎨 [Brand](docs/brand/README.md): the logo, colours and voice
 - 🤝 [Contributing](.github/CONTRIBUTING.md): branches, versioning, commit conventions and code standards
-- 🚀 [Releasing](docs/releasing.md): the maintainer's guide to making a release
+- 🚀 [Releasing](docs/releasing.md): the owner's guide to making a release
 - 🔐 [Security](.github/SECURITY.md): how to report a vulnerability
 - 🧭 [Code of Conduct](.github/CODE_OF_CONDUCT.md)
 - 📡 [Specifications](docs/specs/README.md): the game telemetry formats BoxBox parses

@@ -93,14 +93,14 @@ The site doesn't ship to players, so its changes use a type that doesn't release
 - Keep pull requests focused, one logical change each. Fill in the template, and delete any section that doesn't apply.
 - Pull requests are squash merged, and the title becomes both the commit message on `main` and the release note, so write it in Conventional Commits form.
 - A pull request whose type releases must close an issue, with `Closes`, `Fixes` or `Resolves #N` in its description, and every checkbox in that issue, such as a Job Card's Done When, must be ticked. The reviewer ticks them during review, then re-runs the Pull Request check. Dependabot's pull requests are exempt.
-- Only the maintainer merges.
+- Only the owner merges.
 - `main` requires verified commits. GitHub signs the squash merge, so commits on your branch don't need signing.
 
 ---
 
 ## 🚀 Versioning
 
-BoxBox follows [Semantic Versioning](https://semver.org/), and the version comes from pull request titles: the types the [Types](#types) table marks as releasing bump it. Merging never releases. The maintainer releases on demand, as [Releasing](../docs/releasing.md) describes.
+BoxBox follows [Semantic Versioning](https://semver.org/), and the version comes from pull request titles: the types the [Types](#types) table marks as releasing bump it. Merging never releases. The owner releases on demand, as [Releasing](../docs/releasing.md) describes.
 
 ---
 
@@ -197,7 +197,7 @@ UI components come from [shadcn/ui](https://ui.shadcn.com/), configured by [comp
 - Config files can't name their reasons, so a short comment may explain a non-obvious setting: why, never what, ideally one line. This covers workflows, `dependabot.yaml`, `cliff.toml`, `wrangler.jsonc`, `.editorconfig`, MSBuild files, git and ignore files, and config written as code, such as `eslint.config.js` and `vite.config.ts`.
 - Where a format has no comments, such as `package.json` or a JSON `.prettierrc`, the reason lives in the pull request that made the change.
 - Generated files, such as `web/src/components/ui/`, keep their own comments. So do the prompts in issue and pull request templates, which `/pr` follows, and the version after a pinned action's SHA, which Dependabot keeps current.
-- Committed Claude Code files, such as `CLAUDE.md` and anything in `.claude/`, call the person working on BoxBox "the developer", never a name or "the user".
+- Docs name three roles: the developer, who makes a change; the reviewer, who reviews its pull request; and the owner, who alone merges, releases, changes repository settings and enforces the Code of Conduct. Committed Claude Code files, such as `CLAUDE.md` and anything in `.claude/`, use them too, never a name or "the user".
 - YAML files use `.yaml`, never `.yml`. The exception is files whose name GitHub fixes, such as `.github/ISSUE_TEMPLATE/config.yml` and the discussion forms in `.github/DISCUSSION_TEMPLATE/`.
 
 ---

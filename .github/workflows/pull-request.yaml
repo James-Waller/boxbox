@@ -9,6 +9,9 @@ permissions: {}
 env:
   TYPES: feat fix perf refactor test docs ci chore
   RELEASING_TYPES: feat fix perf
+  # Bots that name their own branches and open pull requests without an issue. Only [bot] logins, which no person can register.
+  # JSON, so contains() matches whole logins rather than substrings.
+  EXEMPT_BOTS: '["dependabot[bot]"]'
 
 jobs:
   pull-request:
@@ -30,9 +33,8 @@ jobs:
           fi
 
       # Each check runs even if an earlier one failed, so one run reports every problem.
-      # Dependabot names its own branches and opens its pull requests without an issue.
       - name: Branch Name Format
-        if: ${{ !cancelled() && github.event.pull_request.user.login != 'dependabot[bot]' }}
+        if: ${{ !cancelled() && !contains(fromJSON(env.EXEMPT_BOTS), github.event.pull_request.user.login) }}
         shell: bash
         env:
           BRANCH: ${{ github.head_ref }}
@@ -44,7 +46,7 @@ jobs:
           fi
 
       - name: Linked Issue Ticked
-        if: ${{ !cancelled() && github.event.pull_request.user.login != 'dependabot[bot]' }}
+        if: ${{ !cancelled() && !contains(fromJSON(env.EXEMPT_BOTS), github.event.pull_request.user.login) }}
         shell: bash
         env:
           TITLE: ${{ github.event.pull_request.title }}

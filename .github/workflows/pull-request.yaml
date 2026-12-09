@@ -60,8 +60,9 @@ jobs:
             exit 0
           fi
 
-          strip_comments() { perl -0pe 's/<!--.*?-->//gs'; }
-          issues=$(strip_comments <<< "$BODY" | grep -oiE '\b(closes|fixes|resolves)[[:space:]]+#[0-9]+\b' | grep -oE '[0-9]+$' | sort -un || true)
+          # GitHub ignores closing keywords and task boxes in code and comments, so these must too.
+          strip_code_and_comments() { perl -0pe 's/^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1//gms; s/(`+).*?\1//gs; s/<!--.*?-->//gs'; }
+          issues=$(strip_code_and_comments <<< "$BODY" | grep -oiE '\b(closes|fixes|resolves)[[:space:]]+#[0-9]+\b' | grep -oE '[0-9]+$' | sort -un || true)
           if [[ -z $issues ]]; then
             echo "::error::A pull request whose type releases must close an issue, with Closes, Fixes or Resolves #N in its description."
             exit 1
@@ -79,7 +80,7 @@ jobs:
               failed=1
               continue
             fi
-            unticked=$(jq -r '.body // ""' <<< "$issue" | strip_comments | grep -cE '^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+\[ \]([[:space:]]|$)' || true)
+            unticked=$(jq -r '.body // ""' <<< "$issue" | strip_code_and_comments | grep -cE '^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+\[ \]([[:space:]]|$)' || true)
             if (( unticked > 0 )); then
               boxes=$([[ $unticked == 1 ]] && echo box || echo boxes)
               echo "::error::Issue #$number has $unticked unticked $boxes. Tick them, then re-run this job."

@@ -4,7 +4,7 @@
 
 ## 🔗 Closes #
 
-<!-- The issue this finishes. Delete the section if there isn't one. -->
+<!-- The issue this finishes, required when the title's type releases. Delete the section if there isn't one. -->
 
 ## 🧪 Tested
 

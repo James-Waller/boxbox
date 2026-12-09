@@ -1,6 +1,6 @@
 # 🚀 BoxBox - Releasing
 
-The maintainer's guide to releasing BoxBox. [Contributing](../.github/CONTRIBUTING.md#-versioning) says how pull request titles set the version. The reasons behind each setting are comments in [release.yaml](../.github/workflows/release.yaml), [cliff.toml](../cliff.toml) and [dependabot.yaml](../.github/dependabot.yaml).
+The owner's guide to releasing BoxBox. [Contributing](../.github/CONTRIBUTING.md#-versioning) says how pull request titles set the version. The reasons behind each setting are comments in [release.yaml](../.github/workflows/release.yaml), [cliff.toml](../cliff.toml) and [dependabot.yaml](../.github/dependabot.yaml).
 
 ## 📦 How to Release
 
@@ -36,7 +36,7 @@ The publish job runs in the `release` environment, which pauses it for approval:
 
 ## 📝 Changing the Types
 
-When a type is added, or changes whether it releases, change three places together: `TYPES` and `RELEASING_TYPES` in [pr-title.yaml](../.github/workflows/pr-title.yaml), which the title check enforces, the commit parsers in [cliff.toml](../cliff.toml), which pick the commits that release and make up the notes, and the [Types](../.github/CONTRIBUTING.md#types) table in Contributing, which explains each type.
+When a type is added, or changes whether it releases, change three places together: `TYPES` and `RELEASING_TYPES` in [pull-request.yaml](../.github/workflows/pull-request.yaml), which the Pull Request checks enforce, the commit parsers in [cliff.toml](../cliff.toml), which pick the commits that release and make up the notes, and the [Types](../.github/CONTRIBUTING.md#types) table in Contributing, which explains each type.
 
 ## 🤖 Dependabot
 

@@ -23,7 +23,7 @@ A good race engineer on the radio: concise, clever, a bit of banter, always on y
 | [mark.svg](../../assets/brand/mark.svg) | The mark on its own, for pages: the README and the site |
 | [mark-small.svg](../../assets/brand/mark-small.svg) | The same design with heavier lines and wheels, for drawing the mark at 16 and 32 px |
 | [wordmark.svg](../../assets/brand/wordmark.svg) | "BoxBox" with the race line, used everywhere, including the app's sidebar |
-| [lockup.svg](../../assets/brand/lockup.svg) | The mark and wordmark side by side, for the README header and the site |
+| [lockup.svg](../../assets/brand/lockup.svg) | The wordmark with the mark between the two calls, for the README header and the site |
 | [icon.svg](../../assets/brand/icon.svg) | The app icon at 48 px and up: the mark on a square carbon tile, for the exe and installer icons |
 | [icon-small.svg](../../assets/brand/icon-small.svg) | The app icon at 16 and 32 px, drawn from `mark-small.svg` with less padding: the favicon and small Windows icons |
 | [icon-maskable.svg](../../assets/brand/icon-maskable.svg) | A full-bleed app icon on carbon, with the mark inside the 80% safe zone, for installing the dashboard to a tablet or phone home screen |
@@ -42,7 +42,7 @@ The mark is two slim italic boxes side by side, slanted at 12°, the angle of Sa
 
 The wordmark is "BoxBox" in Saira Bold Italic at 112% width, converted to outlines, with the spacing between x and B adjusted by hand. The first "Box" is in the text colour and the second in Ember. A race line runs under the name, with a pit tick exactly between the two calls. There is one version, used everywhere.
 
-In the lockup, the mark's boxes run from the wordmark's cap height to its baseline, so the mark's rear wing sits level with the race line.
+In the lockup, the mark sits between the two calls, with its boxes running from the wordmark's cap height to its baseline. The race line runs up to it from both sides and the car's rear wing completes it, so the whole name reads as a strategy chart with your car in the stop, with no pit tick needed. Use the lockup only at large sizes, such as the README header and the site; anywhere small, use the wordmark.
 
 ### How the Files Are Built
 

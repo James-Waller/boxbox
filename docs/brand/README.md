@@ -12,7 +12,7 @@ How BoxBox looks and sounds. The logo files live in [assets/brand](../../assets/
 
 ### Voice
 
-A good race engineer on the radio: concise, clever, a bit of banter, always on your side. The voice sets the tone of alerts, empty states and error messages as much as the look does.
+A good race engineer on the radio: concise, clever, a bit of banter, always on your side. The voice sets the tone of notifications, empty states and error messages as much as the look does.
 
 ## 🏁 Logo
 
@@ -89,5 +89,5 @@ All three are under the SIL Open Font License. They are bundled with the app thr
 - Square corners (the shadcn Lyra style), hairline borders, small uppercase labels with letter spacing, and slanted parallelogram tabs and badges.
 - Kerb stripes only for warnings and loading. No glows or gradients.
 - The polish of Linear or Vercel, the content of MoTeC and the readability of F1 TV graphics, but never the dense grey wall of real telemetry software.
-- Depth follows the mode: Driving shows a few big numbers, Pit wall is the engineer's view, and Factory is for digging in. Each panel gives the answer first and the detail on tap.
+- Each panel gives the answer first and the detail on tap.
 - Driving mode uses the same theme, less dense and with larger components, not a separate high-contrast look.

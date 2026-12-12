@@ -39,6 +39,30 @@ The UDP listener, the parsers, the session store, the recorder, SQLite storage, 
 
 ---
 
+## 📁 Projects
+
+The process is built from four projects. Only the `BoxBox` host exists so far: each of the others is created when its first code needs it, with a test project beside it, as `BoxBox.Tests` sits beside the host.
+
+| Project | Holds | References |
+|---------|-------|------------|
+| `BoxBox.Domain` | BoxBox's own model of a race and the engineer's calculations, with no I/O | Nothing |
+| `BoxBox.Telemetry` | Everything that touches packet bytes: receiving, header checks, a parser for each packet format, the recording format, and recording and replay, over sockets and streams. Packet types are internal | Domain |
+| `BoxBox.Storage` | SQLite and the lifecycle of recording files. Database types are internal | Domain |
+| `BoxBox` | The host: the session store, notifications, networking, the HTTP server, the SignalR hub and the tray. It keeps its name, so `BoxBox.exe` and its paths don't change | All three |
+
+Each parser maps a packet to a domain update, and the session store merges updates into the live session. The host connects the two, so Telemetry and the session store never reference each other.
+
+**Why**:
+
+- The domain and the parsers are tested without I/O.
+- Internal packet and database types mean the compiler, not review, keeps them in their projects: nothing outside Telemetry can see a packet, so a new game adds a parser without touching anything else, as [Game Versions](#-game-versions) describes.
+- Tools need parts without the whole app: the track outline generator in Track Data needs Telemetry, but not the live session.
+- Creating projects only when code needs them leaves no empty projects to maintain.
+
+**Trade-off**: the live session sits beside web hosting in the host. An Application project is extracted only if a second host needs it.
+
+---
+
 ## 🔤 Languages
 
 C# everywhere for now. C++ arrives later for the simulation core only, built as a native library and called from C# through `[LibraryImport]`. The core is pure: no I/O, no threads and no global state. C# passes data in and gets results back.
@@ -79,15 +103,36 @@ One data file lists the supported games and, for dropped ones, the last release 
 
 ---
 
+## 📶 Live Data
+
+The session store combines what the game sends into one live session, once, in the app, and every device sees that session. It reaches browsers over SignalR in two ways:
+
+- **Fast data**, such as positions, speeds and gaps, goes as a snapshot of the current values on a fixed tick.
+- **Slow data**, such as events, lap records and notifications, is pushed once when it changes, rather than on every tick.
+
+A device that connects gets the current state first, so one that reconnects catches up from it rather than from the messages it missed.
+
+**Why**:
+
+- Combining once means the engineer's calculations run once rather than in every browser, and every device agrees.
+- The game sends many packet types at up to 60Hz. A fixed tick gives browsers a steady rate that a tablet on Wi-Fi can keep up with, whatever the game sends, and each snapshot replaces the last, so one that arrives late or not at all costs nothing.
+- Slow data changes rarely, so pushing it only when it changes keeps it off the tick.
+- Catching up from the current state means the server keeps no history of messages to replay.
+
+**Trade-off**: fast data reaches browsers up to one tick late, and each snapshot resends values that haven't changed.
+
+---
+
 ## 🧵 Threading
 
-The order of importance is the game, then the live loop, then simulations.
+The order of importance is the game, then the live loop, then simulations, then Factory.
 
 - **The live loop** receives, parses, updates the session store and pushes to clients.
-- **Simulations** run on their own worker threads, capped in number by the simulation preset so they never take every core, at the lowest priority. They never hold anything the live loop waits on.
-- **Auto-pause**: when the live loop falls behind, measured by its own backlog of unprocessed packets, simulations pause until it catches up.
+- **Simulations** run on their own worker threads, capped in number by the simulation preset so they never take every core, at low priority. They never hold anything the live loop waits on.
+- **Factory** reads recordings in its own short-lived sessions on low-priority workers, below simulations. It shares only Telemetry's replay and parsers and the domain code with the live loop, never the live session. The work runs on the PC, whichever device is viewing Factory.
+- **Auto-pause**: when the live loop falls behind, measured by its own backlog of unprocessed packets, simulations and Factory pause until it catches up. Factory has no pause of its own, so it carries on during a race when the game runs on another device.
 
-**Why**: when BoxBox shares a PC with the game, the game's frame rate and the live feed matter more than a simulation finishing sooner. BoxBox can't reserve cores for the game, because the OS scheduler decides that, so it limits what it takes instead.
+**Why**: when BoxBox shares a PC with the game, the game's frame rate and the live feed matter more than a simulation or a lap review finishing sooner. BoxBox can't reserve cores for the game, because the OS scheduler decides that, so it limits what it takes instead. Pausing on the live loop's backlog, rather than whenever a race is live, lets Factory use a PC the game isn't running on. Factory's sessions share code with the live loop but no state, so reading a recording can never block or change the live session.
 
 **To verify when built**: per-thread priority may have no effect in .NET on Linux, so the thread cap and auto-pause are the levers that work everywhere.
 
@@ -113,24 +158,44 @@ The order of importance is the game, then the live loop, then simulations.
 
 ## 📡 Networking
 
-- The UDP listener uses a configurable port and receives from every source on it, so a game on the same PC and a console on the network can both send without changing anything.
+- The UDP listener uses a configurable port. It listens on loopback only until the player says the game runs on another device, then on the network too, receiving from every source, so a game on the same PC and a console on the network can both send without changing anything.
 - The game sends unicast: to `127.0.0.1` when it runs on the same PC, otherwise to the PC's local network address, which the app shows. Broadcast is not used.
 - Each packet's source address tells BoxBox whether the game is sharing its PC.
-- The HTTP server, which serves the web client and the SignalR hub, listens on the local network so other devices can reach it. It serves plain HTTP.
-- Alerts are in-page, pushed over SignalR: a banner, a colour flash and an optional sound.
+- The HTTP server, which serves the web client and the SignalR hub, listens on loopback only until another device needs it, such as when either QR code is shown, then on the network too. It serves plain HTTP.
+- The web port is 80, then 20780, then any free port, and is remembered between runs. The player can choose it in Settings, and if it ever has to move, the PC shows the new address.
+- BoxBox announces itself on the network as `boxbox.local` over mDNS, and always shows its IP address too.
+- Requests with an unknown Host header are refused.
+- Listening on the network brings up Windows' own firewall prompt, after a screen in BoxBox that explains it. BoxBox never runs as administrator, as [Packaging](#-packaging) installs it per user: the prompt is Windows asking once to let it through.
+- Notifications are in-page, pushed over SignalR: a banner, a colour flash and an optional sound. They are never the device's own system notifications.
 
 **Why**:
 
-- On the same PC, loopback keeps telemetry off the Wi-Fi entirely.
+- On the same PC, loopback keeps telemetry off the Wi-Fi entirely, and Windows' firewall doesn't filter loopback, so a player with one PC never sees the firewall prompt, and everyone else sees it only once they know what it's for.
 - Broadcast sends every packet to every device on the network at up to 60Hz; unicast reaches only BoxBox.
-- A configurable port avoids clashes with other telemetry tools.
-- A home network has no certificate for HTTPS, and browsers allow system notifications and screen wake lock only in a secure context, so alerts have to live in the page.
+- A configurable UDP port avoids clashes with other telemetry tools.
+- Port 80 gives an address with no port to type, and keeping the port keeps bookmarks and home-screen shortcuts working.
+- A name survives the router handing the PC a new address, but not every device or browser resolves `.local` names, so the address is always there too.
+- Refusing unknown Host headers stops DNS rebinding, where a website points its own name at BoxBox to reach it through the player's browser.
+- A home network has no certificate for HTTPS, and browsers allow system notifications and screen wake lock only in a secure context, so notifications have to live in the page.
+
+**Trade-off**: allowing the firewall prompt needs an admin account or password once. Without it, everything on the PC still works, and only other devices are shut out.
 
 ---
 
 ## 🔐 Pairing
 
-Anyone on the local network can open the web client and watch. Changing anything, such as settings or recordings, needs a pairing token, which a device receives when it pairs through the QR code the app shows. The server checks the token on every action that changes state.
+Once BoxBox listens on the network, anyone on it can open the web client and watch. Two QR codes bring other devices in:
+
+- **Sharing**: any device showing BoxBox can show a QR code, with the address written out, that opens BoxBox on another device to watch.
+- **Pairing**: only the PC shows this one, in Settings. It carries a single-use code that expires after a few minutes and gives the device a pairing token.
+
+Changing anything, such as settings or recordings, needs a pairing token, and the server checks it on every action that changes state. The PC running BoxBox is trusted for requests over loopback, so the server also checks the Origin of every request that changes state, the SignalR handshake included, and refuses any from another site.
+
+**Why**:
+
+- Watching takes a guest one scan, while changing things stays with the devices the player paired at the PC.
+- A pairing QR code that is photographed or passed on is useless once used or a few minutes after it was shown.
+- Without the Origin check, any website open on the PC could act as it.
 
 **Trade-off**: the token travels over plain HTTP, so anything that can read traffic on the network can copy it. Pairing stops a guest on the sofa from changing things; it does not stop a hostile device on the network. That fits a home network, and BoxBox is not meant to be reachable beyond one. See the [security policy](../.github/SECURITY.md) for what counts as a vulnerability.
 

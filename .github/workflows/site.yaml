@@ -5,8 +5,9 @@ on:
     branches: [main]
     paths:
       - site/**
-      # The site's build copies the brand files, so changing them redeploys it.
+      # The site's build copies the brand files and colour tokens, so changing them redeploys it.
       - assets/brand/**
+      - web/src/tokens.css
       - .github/workflows/site.yaml
   workflow_dispatch:
 

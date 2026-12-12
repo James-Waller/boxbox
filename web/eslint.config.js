@@ -22,6 +22,15 @@ export default defineConfig([
     },
   },
   {
+    files: ["public/theme.js"],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      globals: globals.browser,
+      // A classic script, as a module would run too late to set the theme before the first paint.
+      sourceType: "script",
+    },
+  },
+  {
     // Written by shadcn add, which overwrites them, so they stay as the registry ships them.
     files: ["src/components/ui/**"],
     rules: {

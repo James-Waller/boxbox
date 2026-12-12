@@ -1,5 +1,7 @@
 :root,
 .light {
+  color-scheme: light;
+
   --neutral-50: oklch(0.985 0.002 250);
   --neutral-100: oklch(0.965 0.004 250);
   --neutral-200: oklch(0.925 0.006 255);
@@ -103,6 +105,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   --brand-ember: oklch(0.729 0.173 40.3);
   --brand-cyan: oklch(0.817 0.12 210.1);
 

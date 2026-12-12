@@ -161,7 +161,7 @@ The order of importance is the game, then the live loop, then simulations, then 
 - The UDP listener uses a configurable port. It listens on loopback only until the player says the game runs on another device, then on the network too, receiving from every source, so a game on the same PC and a console on the network can both send without changing anything.
 - The game sends unicast: to `127.0.0.1` when it runs on the same PC, otherwise to the PC's local network address, which the app shows. Broadcast is not used.
 - Each packet's source address tells BoxBox whether the game is sharing its PC.
-- The HTTP server, which serves the web client and the SignalR hub, listens on loopback only until the player connects a tablet, then on the network too. It serves plain HTTP.
+- The HTTP server, which serves the web client and the SignalR hub, listens on loopback only until another device needs it, such as when either QR code is shown, then on the network too. It serves plain HTTP.
 - The web port is 80, then 20780, then any free port, and is remembered between runs. The player can choose it in Settings, and if it ever has to move, the PC shows the new address.
 - BoxBox announces itself on the network as `boxbox.local` over mDNS, and always shows its IP address too.
 - Requests with an unknown Host header are refused.
@@ -184,12 +184,12 @@ The order of importance is the game, then the live loop, then simulations, then 
 
 ## 🔐 Pairing
 
-Anyone on the local network can open the web client and watch. Two QR codes bring other devices in:
+Once BoxBox listens on the network, anyone on it can open the web client and watch. Two QR codes bring other devices in:
 
 - **Sharing**: any device showing BoxBox can show a QR code, with the address written out, that opens BoxBox on another device to watch.
 - **Pairing**: only the PC shows this one, in Settings. It carries a single-use code that expires after a few minutes and gives the device a pairing token.
 
-Changing anything, such as settings or recordings, needs a pairing token, and the server checks it on every action that changes state. The PC running BoxBox is always trusted, so the server also checks the Origin of every request that changes state, the SignalR handshake included.
+Changing anything, such as settings or recordings, needs a pairing token, and the server checks it on every action that changes state. The PC running BoxBox is trusted for requests over loopback, so the server also checks the Origin of every request that changes state, the SignalR handshake included, and refuses any from another site.
 
 **Why**:
 

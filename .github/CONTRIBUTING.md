@@ -92,7 +92,7 @@ The site doesn't ship to players, so its changes use a type that doesn't release
 - `main` is the only long-lived branch. Work on a short-lived branch from `main` named `<type>/<short-description>`, using a commit type below and a lower-case kebab-case description, such as `feat/udp-listener` or `docs/troubleshooting`.
 - Keep pull requests focused, one logical change each. Fill in the template, and delete any section that doesn't apply.
 - Pull requests are squash merged, and the title becomes both the commit message on `main` and the release note, so write it in Conventional Commits form.
-- A pull request whose type releases must close an issue, with `Closes`, `Fixes` or `Resolves #N` in its description, and every checkbox in that issue, such as a Job Card's Done When, must be ticked. The reviewer ticks them during review, then re-runs the Pull Request check.
+- A pull request whose type releases must close an issue, with `Closes`, `Fixes` or `Resolves #N` in its description. Whatever its type, every checkbox in an issue a pull request closes, such as a Job Card's Done When, must be ticked. The reviewer ticks them during review, then re-runs the Pull Request check.
 - Only the owner merges.
 - `main` requires verified commits. GitHub signs the squash merge, so commits on your branch don't need signing.
 

@@ -1,6 +1,6 @@
 # 🎨 BoxBox Brand
 
-How BoxBox looks and sounds. The logo files live in [assets/brand](../../assets/brand), and every colour value lives in [colours.html](colours.html): open it in a browser to see each token in light and dark.
+How BoxBox looks and sounds. The logo files live in [assets/brand](../../assets/brand), every colour value lives in [tokens.css](../../web/src/tokens.css), and [colours.html](colours.html) shows each token in light and dark: open it in a browser from a checkout.
 
 ## 🗣️ Who BoxBox Is
 
@@ -59,7 +59,7 @@ In the lockup, the mark sits between the two calls, with its boxes running from 
 
 ## 🌈 Colour
 
-[colours.html](colours.html) holds every token, its light and dark values, what each group is for and the colour rules. In short:
+[colours.html](colours.html) shows every token from [tokens.css](../../web/src/tokens.css), its light and dark values, what each group is for and the colour rules. In short:
 
 - **Brand:** Ember and cyan, the logo's own colours, which never change.
 - **Themeable:** primary (Ember), secondary (cyan) and tertiary (chalk grey). Primary is your car and the main action, secondary the rival, links and focus, and tertiary the reference lap.

@@ -1,30 +1,5 @@
 :root {
   color-scheme: light dark;
-
-  --neutral-800: oklch(0.29 0.011 255);
-  --neutral-950: oklch(0.165 0.008 255);
-
-  --brand-ember: oklch(0.625 0.186 38.5);
-  --background: oklch(0.985 0.002 250);
-  --foreground: oklch(0.165 0.008 255);
-  --muted-foreground: oklch(0.45 0.014 255);
-  --ring: oklch(0.537 0.096 220.1);
-  --primary: oklch(0.57 0.174 37.4);
-  --primary-foreground: oklch(1 0 0);
-  --flag-red: oklch(0.567 0.212 28.8);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --brand-ember: oklch(0.729 0.173 40.3);
-    --background: oklch(0.165 0.008 255);
-    --foreground: oklch(0.985 0.002 250);
-    --muted-foreground: oklch(0.71 0.012 255);
-    --ring: oklch(0.817 0.12 210.1);
-    --primary: oklch(0.729 0.173 40.3);
-    --primary-foreground: oklch(0.165 0.008 255);
-    --flag-red: oklch(0.62 0.226 27.1);
-  }
 }
 
 *,
@@ -79,7 +54,7 @@ main {
   fill: var(--brand-ember);
 }
 
-.lights {
+.start-lights {
   display: flex;
   gap: clamp(0.5rem, 2vw, 0.875rem);
 }
@@ -92,7 +67,7 @@ main {
   border: 1px solid var(--neutral-800);
 }
 
-.light {
+.start-light {
   width: clamp(1.5rem, 7vw, 2.25rem);
   aspect-ratio: 1;
   border-radius: 50%;
@@ -152,27 +127,27 @@ footer p {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .light {
+  .start-light {
     animation: light-on 0.1s ease-out both;
   }
 
-  .pod:nth-child(1) .light {
+  .pod:nth-child(1) .start-light {
     animation-delay: 0.5s;
   }
 
-  .pod:nth-child(2) .light {
+  .pod:nth-child(2) .start-light {
     animation-delay: 1.5s;
   }
 
-  .pod:nth-child(3) .light {
+  .pod:nth-child(3) .start-light {
     animation-delay: 2.5s;
   }
 
-  .pod:nth-child(4) .light {
+  .pod:nth-child(4) .start-light {
     animation-delay: 3.5s;
   }
 
-  .pod:nth-child(5) .light {
+  .pod:nth-child(5) .start-light {
     animation-delay: 4.5s;
   }
 

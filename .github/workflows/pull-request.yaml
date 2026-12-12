@@ -54,18 +54,17 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          releasing="^(${RELEASING_TYPES// /|})(\([^()[:space:]]+\))?!?: "
-          if [[ ! $TITLE =~ $releasing ]]; then
-            echo "Only a pull request whose type releases must close an issue: ${RELEASING_TYPES// /, }."
-            exit 0
-          fi
-
           # GitHub ignores closing keywords and task boxes in code and comments, so these must too.
           strip_code_and_comments() { perl -0pe 's/^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1//gms; s/(`+).*?\1//gs; s/<!--.*?-->//gs'; }
           issues=$(strip_code_and_comments <<< "$BODY" | grep -oiE '\b(closes|fixes|resolves)[[:space:]]+#[0-9]+\b' | grep -oE '[0-9]+$' | sort -un || true)
           if [[ -z $issues ]]; then
-            echo "::error::A pull request whose type releases must close an issue, with Closes, Fixes or Resolves #N in its description."
-            exit 1
+            releasing="^(${RELEASING_TYPES// /|})(\([^()[:space:]]+\))?!?: "
+            if [[ $TITLE =~ $releasing ]]; then
+              echo "::error::A pull request whose type releases must close an issue, with Closes, Fixes or Resolves #N in its description."
+              exit 1
+            fi
+            echo "Closes no issue, which only a pull request whose type releases must do: ${RELEASING_TYPES// /, }."
+            exit 0
           fi
 
           failed=0

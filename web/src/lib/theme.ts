@@ -4,6 +4,10 @@ export type Theme = "light" | "dark" | "system"
 
 export const themes: readonly Theme[] = ["light", "dark", "system"]
 
+export const themeStorageKey = "theme"
+
+export const defaultTheme: Theme = "system"
+
 export function isTheme(value: unknown): value is Theme {
   return themes.includes(value as Theme)
 }

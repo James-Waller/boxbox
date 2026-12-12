@@ -7,7 +7,14 @@ import {
   type ReactNode,
 } from "react"
 
-import { isTheme, ThemeContext, type Theme, type ThemeState } from "@/lib/theme"
+import {
+  defaultTheme,
+  isTheme,
+  ThemeContext,
+  themeStorageKey,
+  type Theme,
+  type ThemeState,
+} from "@/lib/theme"
 
 const colourSchemeQuery = "(prefers-color-scheme: dark)"
 
@@ -15,6 +22,22 @@ type ResolvedTheme = Exclude<Theme, "system">
 
 function getSystemTheme(): ResolvedTheme {
   return window.matchMedia(colourSchemeQuery).matches ? "dark" : "light"
+}
+
+function readStoredTheme(): Theme | null {
+  try {
+    const storedTheme = localStorage.getItem(themeStorageKey)
+
+    return isTheme(storedTheme) ? storedTheme : null
+  } catch {
+    return null
+  }
+}
+
+function tryStoreTheme(theme: Theme): void {
+  try {
+    localStorage.setItem(themeStorageKey, theme)
+  } catch {}
 }
 
 function flushPendingStyles(): void {
@@ -42,30 +65,21 @@ function disableTransitionsTemporarily(): () => void {
 
 export interface ThemeProviderProps {
   children: ReactNode
-  defaultTheme?: Theme
-  storageKey?: string
   disableTransitionOnChange?: boolean
 }
 
 export function ThemeProvider({
   children,
-  defaultTheme = "system",
-  storageKey = "theme",
   disableTransitionOnChange = true,
 }: ThemeProviderProps): ReactElement {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    const storedTheme = localStorage.getItem(storageKey)
-
-    return isTheme(storedTheme) ? storedTheme : defaultTheme
-  })
-
-  const setTheme = useCallback(
-    (nextTheme: Theme): void => {
-      localStorage.setItem(storageKey, nextTheme)
-      setThemeState(nextTheme)
-    },
-    [storageKey]
+  const [theme, setThemeState] = useState<Theme>(
+    () => readStoredTheme() ?? defaultTheme
   )
+
+  const setTheme = useCallback((nextTheme: Theme): void => {
+    tryStoreTheme(nextTheme)
+    setThemeState(nextTheme)
+  }, [])
 
   const applyTheme = useCallback(
     (nextTheme: Theme): void => {
@@ -105,7 +119,7 @@ export function ThemeProvider({
 
   useEffect(() => {
     const syncThemeFromOtherTab = (event: StorageEvent): void => {
-      if (event.storageArea !== localStorage || event.key !== storageKey) {
+      if (event.storageArea !== localStorage || event.key !== themeStorageKey) {
         return
       }
 
@@ -117,7 +131,7 @@ export function ThemeProvider({
     return (): void => {
       window.removeEventListener("storage", syncThemeFromOtherTab)
     }
-  }, [defaultTheme, storageKey])
+  }, [])
 
   const value = useMemo<ThemeState>(
     () => ({ theme, setTheme }),

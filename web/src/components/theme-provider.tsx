@@ -8,6 +8,7 @@ import {
 } from "react"
 
 import {
+  defaultTheme,
   isTheme,
   ThemeContext,
   themeStorageKey,
@@ -33,12 +34,10 @@ function readStoredTheme(): Theme | null {
   }
 }
 
-function storeTheme(theme: Theme): void {
+function tryStoreTheme(theme: Theme): void {
   try {
     localStorage.setItem(themeStorageKey, theme)
-  } catch {
-    return
-  }
+  } catch {}
 }
 
 function flushPendingStyles(): void {
@@ -66,13 +65,11 @@ function disableTransitionsTemporarily(): () => void {
 
 export interface ThemeProviderProps {
   children: ReactNode
-  defaultTheme?: Theme
   disableTransitionOnChange?: boolean
 }
 
 export function ThemeProvider({
   children,
-  defaultTheme = "system",
   disableTransitionOnChange = true,
 }: ThemeProviderProps): ReactElement {
   const [theme, setThemeState] = useState<Theme>(
@@ -80,7 +77,7 @@ export function ThemeProvider({
   )
 
   const setTheme = useCallback((nextTheme: Theme): void => {
-    storeTheme(nextTheme)
+    tryStoreTheme(nextTheme)
     setThemeState(nextTheme)
   }, [])
 
@@ -134,7 +131,7 @@ export function ThemeProvider({
     return (): void => {
       window.removeEventListener("storage", syncThemeFromOtherTab)
     }
-  }, [defaultTheme])
+  }, [])
 
   const value = useMemo<ThemeState>(
     () => ({ theme, setTheme }),

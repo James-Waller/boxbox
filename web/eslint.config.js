@@ -19,6 +19,8 @@ export default defineConfig([
     },
     rules: {
       "@typescript-eslint/explicit-function-return-type": "error",
+      // Code has no comments, so an empty catch alone marks a failure that is safe to ignore.
+      "no-empty": ["error", { allowEmptyCatch: true }],
     },
   },
   {

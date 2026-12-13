@@ -41,7 +41,7 @@ The UDP listener, the parsers, the session store, the recorder, SQLite storage, 
 
 ## 📁 Projects
 
-The process is built from four projects. Only the `BoxBox` host exists so far: each of the others is created when its first code needs it, with a test project beside it, as `BoxBox.Tests` sits beside the host.
+The process is built from four projects. Only the `BoxBox` host and `BoxBox.Telemetry` exist so far: each of the others is created when its first code needs it, with a test project beside it, as `BoxBox.Tests` sits beside the host.
 
 | Project | Holds | References |
 |---------|-------|------------|
@@ -159,7 +159,7 @@ The order of importance is the game, then the live loop, then simulations, then 
 ## 📡 Networking
 
 - The UDP listener uses a configurable port. It listens on loopback only until the player says the game runs on another device, then on the network too, receiving from every source, so a game on the same PC and a console on the network can both send without changing anything.
-- The game sends unicast: to `127.0.0.1` when it runs on the same PC, otherwise to the PC's local network address, which the app shows. Broadcast is not used.
+- BoxBox asks the game to send unicast: to `127.0.0.1` when it runs on the same PC, otherwise to the PC's local network address, which the app shows. On the network it also receives the game's broadcast mode, so a player who chose broadcast still gets their race.
 - Each packet's source address tells BoxBox whether the game is sharing its PC.
 - The HTTP server, which serves the web client and the SignalR hub, listens on loopback only until another device needs it, such as when either QR code is shown, then on the network too. It serves plain HTTP.
 - The web port is 80, then 20780, then any free port, and is remembered between runs. The player can choose it in Settings, and if it ever has to move, the PC shows the new address.

@@ -1,11 +1,22 @@
 using BoxBox.Browser;
+using BoxBox.Live;
+using BoxBox.Telemetry;
+using Microsoft.Extensions.Options;
 using Velopack;
 
 VelopackApp.Build().Run();
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddHealthChecks();
+builder.Services.AddOptions<TelemetryListenerOptions>()
+    .BindConfiguration("Telemetry")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton(services =>
+    new TelemetryListener(services.GetRequiredService<IOptions<TelemetryListenerOptions>>().Value));
+builder.Services.AddHostedService<LiveLoopService>();
+
+builder.Services.AddHealthChecks().AddCheck<TelemetryHealthCheck>("telemetry");
 
 if (!builder.Environment.IsDevelopment())
 {

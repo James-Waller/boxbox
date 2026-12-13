@@ -437,8 +437,12 @@
       "boxbox": {
         "type": "Project",
         "dependencies": {
+          "BoxBox.Telemetry": "[1.0.0, )",
           "Velopack": "[1.2.161, )"
         }
+      },
+      "boxbox.telemetry": {
+        "type": "Project"
       },
       "Velopack": {
         "type": "CentralTransitive",

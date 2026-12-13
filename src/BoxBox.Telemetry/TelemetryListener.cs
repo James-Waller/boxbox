@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Threading.Channels;
 using BoxBox.Telemetry.Receiving;
 using BoxBox.Telemetry.Routing;
@@ -14,7 +13,7 @@ public sealed class TelemetryListener
 
     private const int BacklogSeconds = 30;
 
-    private static readonly TimeSpan s_defaultPortRetryInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan s_defaultRetryInterval = TimeSpan.FromSeconds(5);
 
     private readonly IPEndPoint _endpoint;
 
@@ -24,14 +23,21 @@ public sealed class TelemetryListener
 
     private readonly Channel<ReceivedPacket> _backlog;
 
-    private readonly TimeSpan _portRetryInterval;
+    private readonly TimeSpan _retryInterval;
+
+    private readonly ReceiveDatagram _receive;
 
     private volatile int _state = (int)TelemetryListenerState.Starting;
 
     private volatile int _port;
 
     public TelemetryListener(TelemetryListenerOptions options)
-        : this(options, PacketRouter.SupportedFormats(), DefaultBacklogCapacity, s_defaultPortRetryInterval)
+        : this(
+            options,
+            PacketRouter.SupportedFormats(),
+            DefaultBacklogCapacity,
+            s_defaultRetryInterval,
+            static (socket, datagram) => socket.Receive(datagram))
     {
     }
 
@@ -39,14 +45,16 @@ public sealed class TelemetryListener
         TelemetryListenerOptions options,
         IEnumerable<IPacketParser> parsers,
         int backlogCapacity,
-        TimeSpan portRetryInterval)
+        TimeSpan retryInterval,
+        ReceiveDatagram receive)
     {
         ArgumentNullException.ThrowIfNull(options);
 
         _endpoint = new IPEndPoint(options.ListenOnNetwork ? IPAddress.Any : IPAddress.Loopback, options.Port);
         _port = options.Port;
         _router = new PacketRouter(parsers, _counters);
-        _portRetryInterval = portRetryInterval;
+        _retryInterval = retryInterval;
+        _receive = receive;
         _backlog = Channel.CreateBounded<ReceivedPacket>(
             new BoundedChannelOptions(backlogCapacity)
             {
@@ -57,7 +65,7 @@ public sealed class TelemetryListener
             _ => _counters.CountDropped());
     }
 
-    public event EventHandler<TelemetryListenerState>? StateChanged;
+    public event EventHandler<TelemetryListenerStateChangedEventArgs>? StateChanged;
 
     public TelemetryListenerState State => (TelemetryListenerState)_state;
 
@@ -76,9 +84,8 @@ public sealed class TelemetryListener
 
         try
         {
-            using UdpReceiveLoop receiveLoop = await BindAsync(cancellationToken);
-            _port = receiveLoop.Port;
-            ChangeState(TelemetryListenerState.Listening);
+            using UdpReceiveLoop receiveLoop = new(_endpoint, _backlog.Writer, _counters, _retryInterval, _receive, Report);
+            receiveLoop.Start();
 
             await foreach (ReceivedPacket packet in _backlog.Reader.ReadAllAsync(cancellationToken))
             {
@@ -90,32 +97,21 @@ public sealed class TelemetryListener
         }
         finally
         {
-            ChangeState(TelemetryListenerState.Stopped);
+            ChangeState(TelemetryListenerState.Stopped, error: null);
         }
     }
 
-    private async Task<UdpReceiveLoop> BindAsync(CancellationToken cancellationToken)
+    private void Report(TelemetryListenerState state, int port, Exception? error)
     {
-        while (true)
-        {
-            try
-            {
-                return UdpReceiveLoop.Start(_endpoint, _backlog.Writer, _counters);
-            }
-            catch (SocketException exception) when (exception.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied)
-            {
-                ChangeState(TelemetryListenerState.PortBusy);
-            }
-
-            await Task.Delay(_portRetryInterval, cancellationToken);
-        }
+        _port = port;
+        ChangeState(state, error);
     }
 
-    private void ChangeState(TelemetryListenerState state)
+    private void ChangeState(TelemetryListenerState state, Exception? error)
     {
         if (Interlocked.Exchange(ref _state, (int)state) != (int)state)
         {
-            StateChanged?.Invoke(this, state);
+            StateChanged?.Invoke(this, new TelemetryListenerStateChangedEventArgs(state, error));
         }
     }
 }

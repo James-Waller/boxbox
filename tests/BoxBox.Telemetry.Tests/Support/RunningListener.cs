@@ -8,15 +8,16 @@ internal sealed class RunningListener : IAsyncDisposable
 {
     private readonly CancellationTokenSource _stop = new();
 
-    private readonly ConcurrentQueue<TelemetryListenerState> _stateChanges = new();
+    private readonly ConcurrentQueue<TelemetryListenerStateChangedEventArgs> _stateChanges = new();
 
     private readonly Socket _sender = Network.CreateSender();
 
-    private RunningListener(TelemetryListener listener, RecordingParser parser)
+    private RunningListener(TelemetryListener listener, RecordingParser parser, ReceiveFaults faults)
     {
         Listener = listener;
         Parser = parser;
-        Listener.StateChanged += (_, state) => _stateChanges.Enqueue(state);
+        Faults = faults;
+        Listener.StateChanged += (_, change) => _stateChanges.Enqueue(change);
         Run = Listener.RunAsync(_stop.Token);
     }
 
@@ -24,25 +25,31 @@ internal sealed class RunningListener : IAsyncDisposable
 
     public RecordingParser Parser { get; }
 
+    public ReceiveFaults Faults { get; }
+
     public Task Run { get; }
 
-    public IReadOnlyList<TelemetryListenerState> StateChanges => [.. _stateChanges];
+    public IReadOnlyList<TelemetryListenerState> StateChanges => [.. _stateChanges.Select(change => change.State)];
+
+    public IReadOnlyList<TelemetryListenerStateChangedEventArgs> StateChangesWithErrors => [.. _stateChanges];
 
     public static RunningListener Start(
         bool listenOnNetwork = false,
         int port = 0,
         int backlogCapacity = TelemetryListener.DefaultBacklogCapacity,
-        TimeSpan? portRetryInterval = null)
+        TimeSpan? retryInterval = null)
     {
         RecordingParser parser = new();
+        ReceiveFaults faults = new();
         TelemetryListenerOptions options = new() { Port = port, ListenOnNetwork = listenOnNetwork };
         TelemetryListener listener = new(
             options,
             [parser],
             backlogCapacity,
-            portRetryInterval ?? TimeSpan.FromMilliseconds(50));
+            retryInterval ?? TimeSpan.FromMilliseconds(50),
+            faults.Receive);
 
-        return new(listener, parser);
+        return new(listener, parser, faults);
     }
 
     public static async Task<RunningListener> StartListeningAsync(bool listenOnNetwork = false, int backlogCapacity = TelemetryListener.DefaultBacklogCapacity)

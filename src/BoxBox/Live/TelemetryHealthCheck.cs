@@ -5,9 +5,8 @@ namespace BoxBox.Live;
 
 public sealed class TelemetryHealthCheck(TelemetryListener listener) : IHealthCheck
 {
-    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    public static HealthCheckResult Evaluate(TelemetryListenerState state, int port, TelemetryCounts counts)
     {
-        TelemetryCounts counts = listener.Counts;
         Dictionary<string, object> data = new()
         {
             [nameof(TelemetryCounts.Received)] = counts.Received,
@@ -17,10 +16,15 @@ public sealed class TelemetryHealthCheck(TelemetryListener listener) : IHealthCh
             [nameof(TelemetryCounts.TooShort)] = counts.TooShort,
         };
 
-        HealthCheckResult result = listener.State == TelemetryListenerState.PortBusy
-            ? HealthCheckResult.Degraded($"UDP port {listener.Port} is in use by another app", data: data)
-            : HealthCheckResult.Healthy(data: data);
-
-        return Task.FromResult(result);
+        return state switch
+        {
+            TelemetryListenerState.PortBusy => HealthCheckResult.Degraded($"UDP port {port} is in use by another app", data: data),
+            TelemetryListenerState.Reopening => HealthCheckResult.Degraded($"Reopening UDP port {port} after a receive error", data: data),
+            TelemetryListenerState.Starting or TelemetryListenerState.Listening or TelemetryListenerState.Stopped => HealthCheckResult.Healthy(data: data),
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+        };
     }
+
+    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Evaluate(listener.State, listener.Port, listener.Counts));
 }

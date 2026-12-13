@@ -95,6 +95,28 @@ public sealed class TelemetryListenerTests
         Assert.Equal([TelemetryListenerState.PortBusy, TelemetryListenerState.Listening], running.StateChanges);
     }
 
+    [Fact]
+    public async Task ReceiveErrorReopensThePortAndKeepsReceivingAsync()
+    {
+        byte[] lostWithTheError = SpecPacketBuilder.Header(new() { FrameIdentifier = 3 });
+        await using RunningListener running = await RunningListener.StartListeningAsync();
+        running.SendToLoopback(s_firstPacket);
+        await Wait.UntilAsync(() => running.Parser.Packets.Count == 1);
+
+        running.Faults.FailNextReceive();
+        running.SendToLoopback(lostWithTheError);
+        await Wait.UntilAsync(() => running.StateChanges.Count == 3);
+        running.SendToLoopback(s_secondPacket);
+
+        await Wait.UntilAsync(() => running.Parser.Packets.Count == 2);
+        Assert.Equal([s_firstPacket, s_secondPacket], running.Parser.Packets);
+        Assert.Equal(
+            [TelemetryListenerState.Listening, TelemetryListenerState.Reopening, TelemetryListenerState.Listening],
+            running.StateChanges);
+        SocketException error = Assert.IsType<SocketException>(running.StateChangesWithErrors[1].Error);
+        Assert.Equal(SocketError.ConnectionReset, error.SocketErrorCode);
+    }
+
     [Theory]
     [InlineData(60)]
     [InlineData(120)]

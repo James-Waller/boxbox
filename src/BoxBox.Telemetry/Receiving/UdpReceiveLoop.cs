@@ -11,75 +11,166 @@ internal sealed class UdpReceiveLoop : IDisposable
 
     private const int KernelReceiveBufferBytes = 1024 * 1024;
 
-    private readonly Socket _socket;
+    private readonly IPEndPoint _endpoint;
 
     private readonly ChannelWriter<ReceivedPacket> _packets;
 
     private readonly PacketCounters _counters;
 
+    private readonly TimeSpan _retryInterval;
+
+    private readonly ReceiveDatagram _receive;
+
+    private readonly Action<TelemetryListenerState, int, Exception?> _report;
+
+    private readonly CancellationTokenSource _stop = new();
+
+    private readonly Lock _socketLock = new();
+
     private readonly Thread _thread;
 
-    private volatile bool _stopping;
+    private Socket? _socket;
 
-    private UdpReceiveLoop(Socket socket, ChannelWriter<ReceivedPacket> packets, PacketCounters counters)
+    public UdpReceiveLoop(
+        IPEndPoint endpoint,
+        ChannelWriter<ReceivedPacket> packets,
+        PacketCounters counters,
+        TimeSpan retryInterval,
+        ReceiveDatagram receive,
+        Action<TelemetryListenerState, int, Exception?> report)
     {
-        _socket = socket;
+        _endpoint = endpoint;
         _packets = packets;
         _counters = counters;
-        _thread = new Thread(Receive) { IsBackground = true, Name = "BoxBox telemetry receive" };
+        _retryInterval = retryInterval;
+        _receive = receive;
+        _report = report;
+        _thread = new Thread(Run) { IsBackground = true, Name = "BoxBox telemetry receive" };
     }
 
-    public int Port => ((IPEndPoint)_socket.LocalEndPoint!).Port;
-
-    public static UdpReceiveLoop Start(IPEndPoint endpoint, ChannelWriter<ReceivedPacket> packets, PacketCounters counters)
-    {
-        Socket socket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp)
-        {
-            ReceiveBufferSize = KernelReceiveBufferBytes,
-        };
-
-        try
-        {
-            socket.Bind(endpoint);
-        }
-        catch (SocketException)
-        {
-            socket.Dispose();
-            throw;
-        }
-
-        UdpReceiveLoop receiveLoop = new(socket, packets, counters);
-        receiveLoop._thread.Start();
-        return receiveLoop;
-    }
+    public void Start() => _thread.Start();
 
     public void Dispose()
     {
-        _stopping = true;
-        _socket.Dispose();
+        _stop.Cancel();
+
+        lock (_socketLock)
+        {
+            _socket?.Dispose();
+        }
+
         _thread.Join();
+        _stop.Dispose();
     }
 
-    private void Receive()
+    private void Run()
     {
         byte[] datagram = new byte[LargestUdpDatagramBytes];
 
+        while (TryOpen() is Socket socket)
+        {
+            int port = ((IPEndPoint)socket.LocalEndPoint!).Port;
+            Exception? error = ReceiveUntilError(socket, datagram);
+            Close(socket);
+
+            if (error is null)
+            {
+                return;
+            }
+
+            _report(TelemetryListenerState.Reopening, port, error);
+
+            if (WaitToRetryOrStop())
+            {
+                return;
+            }
+        }
+    }
+
+    private Socket? TryOpen()
+    {
+        while (!_stop.IsCancellationRequested)
+        {
+            Socket socket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp)
+            {
+                ReceiveBufferSize = KernelReceiveBufferBytes,
+            };
+
+            try
+            {
+                socket.Bind(_endpoint);
+            }
+            catch (SocketException exception)
+            {
+                socket.Dispose();
+                ReportOpenFailure(exception);
+
+                if (WaitToRetryOrStop())
+                {
+                    return null;
+                }
+
+                continue;
+            }
+
+            lock (_socketLock)
+            {
+                if (_stop.IsCancellationRequested)
+                {
+                    socket.Dispose();
+                    return null;
+                }
+
+                _socket = socket;
+            }
+
+            _report(TelemetryListenerState.Listening, ((IPEndPoint)socket.LocalEndPoint!).Port, null);
+            return socket;
+        }
+
+        return null;
+    }
+
+    private void ReportOpenFailure(SocketException exception)
+    {
+        if (exception.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied)
+        {
+            _report(TelemetryListenerState.PortBusy, _endpoint.Port, null);
+        }
+        else
+        {
+            _report(TelemetryListenerState.Reopening, _endpoint.Port, exception);
+        }
+    }
+
+    private Exception? ReceiveUntilError(Socket socket, byte[] datagram)
+    {
         while (true)
         {
             int length;
 
             try
             {
-                length = _socket.Receive(datagram);
+                length = _receive(socket, datagram);
             }
             catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
             {
-                _packets.TryComplete(_stopping ? null : exception);
-                return;
+                return _stop.IsCancellationRequested ? null : exception;
             }
 
             _counters.CountReceived();
             _packets.TryWrite(new ReceivedPacket(datagram.AsSpan(0, length).ToArray(), Stopwatch.GetTimestamp()));
+        }
+    }
+
+    private bool WaitToRetryOrStop() => _stop.Token.WaitHandle.WaitOne(_retryInterval);
+
+    private void Close(Socket socket)
+    {
+        lock (_socketLock)
+        {
+            socket.Dispose();
+            _socket = null;
         }
     }
 }

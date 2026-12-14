@@ -14,6 +14,8 @@ public class IsolatedAppFactory : WebApplicationFactory<Program>
 
     private const string NoStaticWebAssetsManifest = "";
 
+    private const string AnyFreeTelemetryPort = "0";
+
     private readonly string _webRoot = Directory.CreateTempSubdirectory("boxbox-wwwroot-").FullName;
 
     public IsolatedAppFactory()
@@ -28,6 +30,7 @@ public class IsolatedAppFactory : WebApplicationFactory<Program>
         builder
             .UseWebRoot(_webRoot)
             .UseSetting(WebHostDefaults.StaticWebAssetsKey, NoStaticWebAssetsManifest)
+            .UseSetting("Telemetry:Port", AnyFreeTelemetryPort)
             .ConfigureTestServices(services => services.AddSingleton<IBrowserLauncher>(Launcher));
 
     protected override void Dispose(bool disposing)

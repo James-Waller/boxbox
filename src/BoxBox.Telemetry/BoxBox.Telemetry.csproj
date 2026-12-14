@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BoxBox.Telemetry.Tests" />
+  </ItemGroup>
+
+</Project>

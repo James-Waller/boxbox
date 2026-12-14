@@ -1,4 +1,5 @@
 using BoxBox.Browser;
+using BoxBox.Health;
 using BoxBox.Live;
 using BoxBox.Telemetry;
 using Microsoft.Extensions.Options;
@@ -28,7 +29,7 @@ WebApplication app = builder.Build();
 
 app.UseStaticFiles();
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health", new() { ResponseWriter = HealthResponseWriter.WriteAsync });
 
 app.Map("/api/{**path}", () => Results.NotFound());
 

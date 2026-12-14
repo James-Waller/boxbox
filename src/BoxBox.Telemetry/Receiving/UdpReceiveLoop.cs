@@ -92,10 +92,7 @@ internal sealed class UdpReceiveLoop : IDisposable
     {
         while (!_stop.IsCancellationRequested)
         {
-            Socket socket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp)
-            {
-                ReceiveBufferSize = KernelReceiveBufferBytes,
-            };
+            Socket socket = CreateUnsharedSocket();
 
             try
             {
@@ -130,6 +127,21 @@ internal sealed class UdpReceiveLoop : IDisposable
         }
 
         return null;
+    }
+
+    private static Socket CreateUnsharedSocket()
+    {
+        Socket socket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp)
+        {
+            ReceiveBufferSize = KernelReceiveBufferBytes,
+        };
+
+        if (OperatingSystem.IsWindows())
+        {
+            socket.ExclusiveAddressUse = true;
+        }
+
+        return socket;
     }
 
     private void ReportOpenFailure(SocketException exception)

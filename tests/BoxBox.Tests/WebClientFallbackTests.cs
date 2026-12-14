@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Xunit;
 
 namespace BoxBox.Tests;
@@ -32,10 +33,11 @@ public sealed class WebClientFallbackTests(IsolatedAppFactory factory)
     [Fact]
     public async Task GetHealthReturnsHealthStatusRatherThanIndexPageAsync()
     {
-        using HttpResponseMessage response = await GetAsync("/health");
+        using HttpClient client = factory.CreateClient();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Healthy", await ReadAsync(response));
+        JsonElement health = await HealthEndpoint.GetAsync(client);
+
+        Assert.Equal("Healthy", health.GetProperty("status").GetString());
     }
 
     [Theory]

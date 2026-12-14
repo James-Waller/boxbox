@@ -96,6 +96,18 @@ public sealed class TelemetryListenerTests
     }
 
     [Fact]
+    public async Task PortHeldOnEveryAddressIsReportedBusyOnWindowsAsync()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows lets a loopback bind share a port another app holds on every address");
+        using Socket holder = Network.HoldPort(IPAddress.Any);
+        await using RunningListener running = RunningListener.Start(port: Network.PortOf(holder));
+
+        await Wait.UntilAsync(() => running.Listener.State != TelemetryListenerState.Starting);
+
+        Assert.Equal(TelemetryListenerState.PortBusy, running.Listener.State);
+    }
+
+    [Fact]
     public async Task ReceiveErrorReopensThePortAndKeepsReceivingAsync()
     {
         byte[] lostWithTheError = SpecPacketBuilder.Header(new() { FrameIdentifier = 3 });

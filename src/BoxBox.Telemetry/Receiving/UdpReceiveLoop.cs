@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading.Channels;
 using BoxBox.Telemetry.Counting;
@@ -11,6 +12,8 @@ internal sealed class UdpReceiveLoop : IDisposable
     private const int LargestUdpDatagramBytes = 65_535;
 
     private const int KernelReceiveBufferBytes = 1024 * 1024;
+
+    private const int AnyFreePort = 0;
 
     private readonly IPEndPoint _endpoint;
 
@@ -92,41 +95,70 @@ internal sealed class UdpReceiveLoop : IDisposable
     {
         while (!_stop.IsCancellationRequested)
         {
-            Socket socket = CreateUnsharedSocket();
-
-            try
+            if (IsPortAlreadyInUse())
             {
-                socket.Bind(_endpoint);
+                _report(TelemetryListenerState.PortBusy, _endpoint.Port, null);
             }
-            catch (SocketException exception)
+            else if (TryBind() is Socket socket)
             {
-                socket.Dispose();
-                ReportOpenFailure(exception);
-
-                if (WaitToRetryOrStop())
+                lock (_socketLock)
                 {
-                    return null;
+                    if (_stop.IsCancellationRequested)
+                    {
+                        socket.Dispose();
+                        return null;
+                    }
+
+                    _socket = socket;
                 }
 
-                continue;
+                _report(TelemetryListenerState.Listening, ((IPEndPoint)socket.LocalEndPoint!).Port, null);
+                return socket;
             }
 
-            lock (_socketLock)
+            if (WaitToRetryOrStop())
             {
-                if (_stop.IsCancellationRequested)
-                {
-                    socket.Dispose();
-                    return null;
-                }
-
-                _socket = socket;
+                return null;
             }
-
-            _report(TelemetryListenerState.Listening, ((IPEndPoint)socket.LocalEndPoint!).Port, null);
-            return socket;
         }
 
         return null;
+    }
+
+    private bool IsPortAlreadyInUse()
+    {
+        if (_endpoint.Port == AnyFreePort)
+        {
+            return false;
+        }
+
+        try
+        {
+            return IPGlobalProperties.GetIPGlobalProperties()
+                .GetActiveUdpListeners()
+                .Any(listener => listener.Port == _endpoint.Port);
+        }
+        catch (NetworkInformationException)
+        {
+            return false;
+        }
+    }
+
+    private Socket? TryBind()
+    {
+        Socket socket = CreateUnsharedSocket();
+
+        try
+        {
+            socket.Bind(_endpoint);
+            return socket;
+        }
+        catch (SocketException exception)
+        {
+            socket.Dispose();
+            ReportOpenFailure(exception);
+            return null;
+        }
     }
 
     private static Socket CreateUnsharedSocket()

@@ -8,15 +8,15 @@ internal sealed class ReceiveFaults
 
     public void FailNextReceive() => Volatile.Write(ref _failNextReceive, 1);
 
-    public int Receive(Socket socket, Span<byte> datagram)
+    public ReadOnlySpan<byte> Receive(Socket socket, Span<byte> buffer)
     {
-        int length = socket.Receive(datagram);
+        int length = socket.Receive(buffer);
 
         if (Interlocked.Exchange(ref _failNextReceive, 0) == 1)
         {
             throw new SocketException((int)SocketError.ConnectionReset);
         }
 
-        return length;
+        return buffer[..length];
     }
 }

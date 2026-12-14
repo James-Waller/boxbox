@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-using BoxBox.Telemetry.Formats.Format2026;
+using BoxBox.Telemetry.Counting;
 
 namespace BoxBox.Telemetry.Routing;
 
@@ -8,15 +8,11 @@ internal sealed class PacketRouter(IEnumerable<IPacketParser> parsers, PacketCou
     private readonly Dictionary<ushort, IPacketParser> _parsersByFormat =
         parsers.ToDictionary(parser => parser.PacketFormat);
 
-    public static IPacketParser[] SupportedFormats() => [new Format2026Parser()];
-
-    public static PacketRouter ForSupportedFormats(PacketCounters counters) => new(SupportedFormats(), counters);
-
     public void Route(ReadOnlySpan<byte> packet)
     {
         if (packet.Length < sizeof(ushort))
         {
-            counters.CountTooShort();
+            counters.IncrementTooShortCount();
             return;
         }
 
@@ -24,17 +20,17 @@ internal sealed class PacketRouter(IEnumerable<IPacketParser> parsers, PacketCou
 
         if (!_parsersByFormat.TryGetValue(packetFormat, out IPacketParser? parser))
         {
-            counters.CountUnsupportedFormat();
+            counters.IncrementUnsupportedFormatCount();
             return;
         }
 
         if (packet.Length < parser.HeaderSize)
         {
-            counters.CountTooShort();
+            counters.IncrementTooShortCount();
             return;
         }
 
         parser.Parse(packet);
-        counters.CountParsed();
+        counters.IncrementParsedCount();
     }
 }

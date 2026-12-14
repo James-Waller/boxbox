@@ -1,5 +1,7 @@
 using System.Net;
 using System.Threading.Channels;
+using BoxBox.Telemetry.Counting;
+using BoxBox.Telemetry.Formats;
 using BoxBox.Telemetry.Receiving;
 using BoxBox.Telemetry.Routing;
 
@@ -34,10 +36,10 @@ public sealed class TelemetryListener
     public TelemetryListener(TelemetryListenerOptions options)
         : this(
             options,
-            PacketRouter.SupportedFormats(),
+            PacketFormats.CreateSupportedParsers(),
             DefaultBacklogCapacity,
             s_defaultRetryInterval,
-            static (socket, datagram) => socket.Receive(datagram))
+            static (socket, buffer) => buffer[..socket.Receive(buffer)])
     {
     }
 
@@ -62,7 +64,7 @@ public sealed class TelemetryListener
                 SingleReader = true,
                 SingleWriter = true,
             },
-            _ => _counters.CountDropped());
+            _ => _counters.IncrementDroppedCount());
     }
 
     public event EventHandler<TelemetryListenerStateChangedEventArgs>? StateChanged;
@@ -71,9 +73,9 @@ public sealed class TelemetryListener
 
     public int Port => _port;
 
-    public TelemetryCounts Counts => _counters.Snapshot();
+    public TelemetryCounts Counts => _counters.TakeSnapshot();
 
-    internal int Backlog => _backlog.Reader.Count;
+    internal int BacklogCount => _backlog.Reader.Count;
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {

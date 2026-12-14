@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Channels;
+using BoxBox.Telemetry.Counting;
 
 namespace BoxBox.Telemetry.Receiving;
 
@@ -21,7 +22,7 @@ internal sealed class UdpReceiveLoop : IDisposable
 
     private readonly ReceiveDatagram _receive;
 
-    private readonly Action<TelemetryListenerState, int, Exception?> _report;
+    private readonly ReportState _report;
 
     private readonly CancellationTokenSource _stop = new();
 
@@ -37,7 +38,7 @@ internal sealed class UdpReceiveLoop : IDisposable
         PacketCounters counters,
         TimeSpan retryInterval,
         ReceiveDatagram receive,
-        Action<TelemetryListenerState, int, Exception?> report)
+        ReportState report)
     {
         _endpoint = endpoint;
         _packets = packets;
@@ -65,12 +66,12 @@ internal sealed class UdpReceiveLoop : IDisposable
 
     private void Run()
     {
-        byte[] datagram = new byte[LargestUdpDatagramBytes];
+        byte[] buffer = new byte[LargestUdpDatagramBytes];
 
         while (TryOpen() is Socket socket)
         {
             int port = ((IPEndPoint)socket.LocalEndPoint!).Port;
-            Exception? error = ReceiveUntilError(socket, datagram);
+            Exception? error = ReceiveUntilError(socket, buffer);
             Close(socket);
 
             if (error is null)
@@ -143,23 +144,24 @@ internal sealed class UdpReceiveLoop : IDisposable
         }
     }
 
-    private Exception? ReceiveUntilError(Socket socket, byte[] datagram)
+    private Exception? ReceiveUntilError(Socket socket, byte[] buffer)
     {
         while (true)
         {
-            int length;
+            ReadOnlySpan<byte> datagram;
 
             try
             {
-                length = _receive(socket, datagram);
+                datagram = _receive(socket, buffer);
             }
             catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
             {
                 return _stop.IsCancellationRequested ? null : exception;
             }
 
-            _counters.CountReceived();
-            _packets.TryWrite(new ReceivedPacket(datagram.AsSpan(0, length).ToArray(), Stopwatch.GetTimestamp()));
+            long stopwatchTimestamp = Stopwatch.GetTimestamp();
+            _counters.IncrementReceivedCount();
+            _packets.TryWrite(new ReceivedPacket(datagram.ToArray(), stopwatchTimestamp));
         }
     }
 

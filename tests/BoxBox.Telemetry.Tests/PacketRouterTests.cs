@@ -1,3 +1,5 @@
+using BoxBox.Telemetry.Counting;
+using BoxBox.Telemetry.Formats;
 using BoxBox.Telemetry.Routing;
 using BoxBox.Telemetry.Tests.Support;
 using Xunit;
@@ -20,7 +22,7 @@ public sealed class PacketRouterTests
 
         Assert.Empty(format2025.Packets);
         Assert.Equal(packet, Assert.Single(format2026.Packets));
-        Assert.Equal(new TelemetryCounts(Received: 0, Dropped: 0, Parsed: 1, UnsupportedFormat: 0, TooShort: 0), _counters.Snapshot());
+        Assert.Equal(new TelemetryCounts(Received: 0, Dropped: 0, Parsed: 1, UnsupportedFormat: 0, TooShort: 0), _counters.TakeSnapshot());
     }
 
     [Fact]
@@ -32,7 +34,7 @@ public sealed class PacketRouterTests
         router.Route(SpecPacketBuilder.Header(new() { PacketFormat = 2025 }));
 
         Assert.Empty(format2026.Packets);
-        Assert.Equal(new TelemetryCounts(Received: 0, Dropped: 0, Parsed: 0, UnsupportedFormat: 1, TooShort: 0), _counters.Snapshot());
+        Assert.Equal(new TelemetryCounts(Received: 0, Dropped: 0, Parsed: 0, UnsupportedFormat: 1, TooShort: 0), _counters.TakeSnapshot());
     }
 
     [Theory]
@@ -42,21 +44,21 @@ public sealed class PacketRouterTests
     [InlineData(SpecPacketBuilder.HeaderSizeFromSpecFieldTable - 1)]
     public void PacketTooShortForHeaderIsCountedAndSkipped(int length)
     {
-        PacketRouter router = PacketRouter.ForSupportedFormats(_counters);
+        PacketRouter router = new(PacketFormats.CreateSupportedParsers(), _counters);
         byte[] header = SpecPacketBuilder.Header(new());
 
         router.Route(header.AsSpan(0, length));
 
-        Assert.Equal(new TelemetryCounts(Received: 0, Dropped: 0, Parsed: 0, UnsupportedFormat: 0, TooShort: 1), _counters.Snapshot());
+        Assert.Equal(new TelemetryCounts(Received: 0, Dropped: 0, Parsed: 0, UnsupportedFormat: 0, TooShort: 1), _counters.TakeSnapshot());
     }
 
     [Fact]
     public void SupportedFormatsParseFormat2026()
     {
-        PacketRouter router = PacketRouter.ForSupportedFormats(_counters);
+        PacketRouter router = new(PacketFormats.CreateSupportedParsers(), _counters);
 
         router.Route(SpecPacketBuilder.Header(new() { PacketFormat = 2026 }));
 
-        Assert.Equal(1, _counters.Snapshot().Parsed);
+        Assert.Equal(1, _counters.TakeSnapshot().Parsed);
     }
 }

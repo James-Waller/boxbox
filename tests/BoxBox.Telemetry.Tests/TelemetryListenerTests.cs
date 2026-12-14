@@ -131,7 +131,7 @@ public sealed class TelemetryListenerTests
         await Wait.UntilAsync(() => running.Listener.Counts.Received == schedule.Count);
         await Wait.UntilAsync(() => running.Parser.Packets.Count == 1);
         Assert.Equal(0, running.Listener.Counts.Dropped);
-        Assert.Equal(schedule.Count - 1, running.Listener.Backlog);
+        Assert.Equal(schedule.Count - 1, running.Listener.BacklogCount);
 
         running.Parser.Release();
 

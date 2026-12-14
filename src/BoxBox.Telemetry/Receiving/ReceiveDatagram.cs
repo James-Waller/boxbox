@@ -2,4 +2,4 @@ using System.Net.Sockets;
 
 namespace BoxBox.Telemetry.Receiving;
 
-internal delegate int ReceiveDatagram(Socket socket, Span<byte> datagram);
+internal delegate ReadOnlySpan<byte> ReceiveDatagram(Socket socket, Span<byte> buffer);

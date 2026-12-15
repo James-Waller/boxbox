@@ -83,16 +83,18 @@ The site doesn't ship to players, so its changes use a type that doesn't release
 - **installer** builds the installer. To try a pull request, download the Setup.exe from the Artifacts section of the run's summary page, where it's kept for 14 days.
 - **secrets** scans the pull request's commits with [gitleaks](https://github.com/gitleaks/gitleaks).
 
-[Pull Request](workflows/pull-request.yaml) checks the title, as [Format](#format) describes, and the branch name and linked issue, as [Branches and Pull Requests](#-branches-and-pull-requests) describes. Each check runs even if an earlier one fails, so one run reports every problem. Pull requests from the bots in `EXEMPT_BOTS` skip the branch name and linked issue checks.
+[Pull Request](workflows/pull-request.yaml) checks the title, as [Format](#format) describes, and the branch name, linked issue and tasks, as [Branches and Pull Requests](#-branches-and-pull-requests) describes. Each check runs even if an earlier one fails, so one run reports every problem. Pull requests from the bots in `EXEMPT_BOTS` skip every check but the title.
 
 ---
 
 ## 🌿 Branches and Pull Requests
 
 - `main` is the only long-lived branch. Work on a short-lived branch from `main` named `<type>/<short-description>`, using a commit type below and a lower-case kebab-case description, such as `feat/udp-listener` or `docs/troubleshooting`.
-- Keep pull requests focused, one logical change each. Fill in the template, and delete any section that doesn't apply.
+- Keep pull requests focused, one logical change each. Fill in the [template](pull_request_template.md), and delete any section whose prompt says to when it doesn't apply.
 - Pull requests are squash merged, and the title becomes both the commit message on `main` and the release note, so write it in Conventional Commits form.
-- A pull request whose type releases must close an issue, with `Closes`, `Fixes` or `Resolves #N` in its description. Whatever its type, every checkbox in an issue a pull request closes, such as a Job Card's Done When, must be ticked. The reviewer ticks them during review, then re-runs the Pull Request check.
+- A pull request whose type releases must close an issue, with `Closes`, `Fixes` or `Resolves #N` in its description.
+- Whatever its type, every task must be complete, both in the pull request's description and in any issue it closes, such as a Job Card's Done When. Each Manual Checks task is marked complete once it passes. The reviewer marks the issue's tasks and the Review tasks complete during review.
+- Mark the issue's tasks complete first. Marking a task complete in the pull request edits its description, which re-runs the Pull Request check by itself, but marking one complete in an issue doesn't, so the check must then be re-run by hand.
 - Only the owner merges.
 - `main` requires verified commits. GitHub signs the squash merge, so commits on your branch don't need signing.
 

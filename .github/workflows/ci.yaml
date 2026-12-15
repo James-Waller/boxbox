@@ -47,7 +47,7 @@ jobs:
   # Separate from app rather than a matrix, which would rename the check main requires.
   app-windows:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,18 +64,7 @@ jobs:
         run: dotnet build --no-restore --configuration Release
 
       - name: Test
-        run: |
-          $failedRuns = 0
-          for ($run = 1; $run -le 100; $run++) {
-            Write-Host "=== Run $run of 100"
-            dotnet test --no-build --configuration Release
-            if ($LASTEXITCODE -ne 0) {
-              $failedRuns++
-              Write-Host "::error::Run $run failed"
-            }
-          }
-          Write-Host "=== $failedRuns of 100 runs failed"
-          if ($failedRuns -gt 0) { exit 1 }
+        run: dotnet test --no-build --configuration Release
 
   web:
     runs-on: ubuntu-latest

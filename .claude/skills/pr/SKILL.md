@@ -38,7 +38,7 @@ Read `.github/pull_request_template.md` now and fill in its sections in order. A
 - The Review tasks are the reviewer's, so leave them incomplete. When updating, mark them incomplete again even if they were complete, as the diff they were checked against may have changed.
 - When updating, start the Manual Checks from the current description. Keep a complete task complete unless the changes since the description was last written could affect it, then mark it incomplete. Those changes are the commits not yet on the remote branch (`git log origin/<branch>..HEAD` after `git fetch origin`), every commit after a rebase, and any commit on the remote branch the current description doesn't cover. If unsure whether a change could affect a check, mark it incomplete.
 - Never mark any other task complete, in the pull request or the issue it closes.
-- The writing conventions in "Writing, Comments and Files" in `.github/CONTRIBUTING.md` apply to the title and body.
+- The writing conventions in "Writing and Files" in `.github/CONTRIBUTING.md` apply to the title and body.
 
 ## 5. Write the Title
 

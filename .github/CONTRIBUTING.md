@@ -163,7 +163,7 @@ In C# and TypeScript:
 - Properties, fields and constants are nouns that say what they hold, with the unit or kind unless a type already says it: `StopwatchTimestamp`, `FastestPacketsPerSecond`. One holding a function is named like a method: `setTheme`.
 - Anything true or false reads as a yes or no: `IsPortAlreadyInUse()`, `ListenOnNetwork`.
 - `Try` marks an operation that can fail without throwing: `TryOpen()`, `tryStoreTheme()`.
-- A value whose meaning isn't obvious gets a named delegate or record rather than an `Action`, `Func` or tuple, like `ReportState`.
+- A value whose meaning isn't obvious gets a named type, such as a delegate or record, rather than an `Action`, `Func` or tuple: `ReportState`.
 - Each stage has its own word: a datagram on the socket, a packet once received (`ReceivedPacket`), and BoxBox's model once parsed.
 
 ### 💬 Comments

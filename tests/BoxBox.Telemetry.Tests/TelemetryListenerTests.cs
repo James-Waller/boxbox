@@ -8,15 +8,15 @@ namespace BoxBox.Telemetry.Tests;
 
 public sealed class TelemetryListenerTests
 {
-    private static readonly byte[] s_firstPacket = SpecPacketBuilder.Header(new() { FrameIdentifier = 1 });
+    private static readonly byte[] s_firstPacket = SpecPacketBuilder.BuildHeader(new() { FrameIdentifier = 1 });
 
-    private static readonly byte[] s_secondPacket = SpecPacketBuilder.Header(new() { FrameIdentifier = 2 });
+    private static readonly byte[] s_secondPacket = SpecPacketBuilder.BuildHeader(new() { FrameIdentifier = 2 });
 
     [Fact]
     public async Task ReceivesEveryPacketSentToLoopbackInOrderAsync()
     {
         await using RunningListener running = await RunningListener.StartListeningAsync();
-        byte[][] packets = [.. Enumerable.Range(0, 3).Select(frame => SpecPacketBuilder.Packet(new() { FrameIdentifier = (uint)frame }, 1399))];
+        byte[][] packets = [.. Enumerable.Range(0, 3).Select(frame => SpecPacketBuilder.BuildPacket(new() { FrameIdentifier = (uint)frame }, 1399))];
 
         foreach (byte[] packet in packets)
         {
@@ -81,7 +81,7 @@ public sealed class TelemetryListenerTests
     public async Task BusyPortIsReportedThenListenedOnOnceFreeAsync()
     {
         using Socket holder = Network.HoldPort(IPAddress.Loopback);
-        int port = Network.PortOf(holder);
+        int port = Network.GetLocalPort(holder);
         await using RunningListener running = RunningListener.Start(port: port);
 
         await Wait.UntilAsync(() => running.Listener.State == TelemetryListenerState.PortBusy);
@@ -100,7 +100,7 @@ public sealed class TelemetryListenerTests
     {
         IPAddress lanAddress = RequireLanAddress();
         using Socket holder = Network.HoldPort(lanAddress);
-        await using RunningListener running = RunningListener.Start(port: Network.PortOf(holder));
+        await using RunningListener running = RunningListener.Start(port: Network.GetLocalPort(holder));
 
         await Wait.UntilAsync(() => running.Listener.State != TelemetryListenerState.Starting);
         Assert.Equal(TelemetryListenerState.PortBusy, running.Listener.State);
@@ -117,7 +117,7 @@ public sealed class TelemetryListenerTests
     public async Task PortHeldOnEveryAddressIsReportedBusyAsync()
     {
         using Socket holder = Network.HoldPort(IPAddress.Any);
-        await using RunningListener running = RunningListener.Start(port: Network.PortOf(holder));
+        await using RunningListener running = RunningListener.Start(port: Network.GetLocalPort(holder));
 
         await Wait.UntilAsync(() => running.Listener.State != TelemetryListenerState.Starting);
 
@@ -127,7 +127,7 @@ public sealed class TelemetryListenerTests
     [Fact]
     public async Task ReceiveErrorReopensThePortAndKeepsReceivingAsync()
     {
-        byte[] lostWithTheError = SpecPacketBuilder.Header(new() { FrameIdentifier = 3 });
+        byte[] lostWithTheError = SpecPacketBuilder.BuildHeader(new() { FrameIdentifier = 3 });
         await using RunningListener running = await RunningListener.StartListeningAsync();
         running.SendToLoopback(s_firstPacket);
         await Wait.UntilAsync(() => running.Parser.Packets.Count == 1);
@@ -151,7 +151,7 @@ public sealed class TelemetryListenerTests
     [InlineData(120)]
     public async Task KeepsUpWithTheGamesFastestSendRateWhileProcessingIsHeldAsync(int framesPerSecond)
     {
-        IReadOnlyList<ScheduledPacket> schedule = GameTraffic.AtSendRate(framesPerSecond, TimeSpan.FromSeconds(2));
+        IReadOnlyList<ScheduledPacket> schedule = GameTraffic.CreateSchedule(framesPerSecond, TimeSpan.FromSeconds(2));
         await using RunningListener running = await RunningListener.StartListeningAsync();
         running.Parser.Hold();
 
@@ -159,8 +159,7 @@ public sealed class TelemetryListenerTests
 
         await Wait.UntilAsync(() => running.Listener.Counts.Received == schedule.Count);
         await Wait.UntilAsync(() => running.Parser.Packets.Count == 1);
-        Assert.Equal(0, running.Listener.Counts.Dropped);
-        Assert.Equal(schedule.Count - 1, running.Listener.BacklogCount);
+        Assert.Equal(new TelemetryCounts(Received: schedule.Count, Dropped: 0, Parsed: 0, UnsupportedFormat: 0, TooShort: 0), running.Listener.Counts);
 
         running.Parser.Release();
 
@@ -172,7 +171,7 @@ public sealed class TelemetryListenerTests
     public async Task FullBacklogDropsOldestPacketsAndCountsThemAsync()
     {
         const int BacklogCapacity = 4;
-        byte[][] packets = [.. Enumerable.Range(0, 10).Select(frame => SpecPacketBuilder.Header(new() { FrameIdentifier = (uint)frame }))];
+        byte[][] packets = [.. Enumerable.Range(0, 10).Select(frame => SpecPacketBuilder.BuildHeader(new() { FrameIdentifier = (uint)frame }))];
         await using RunningListener running = await RunningListener.StartListeningAsync(backlogCapacity: BacklogCapacity);
         running.Parser.Hold();
 
@@ -200,10 +199,38 @@ public sealed class TelemetryListenerTests
 
         await running.DisposeAsync();
 
-        Assert.True(running.Run.IsCompletedSuccessfully);
+        Assert.True(running.Completion.IsCompletedSuccessfully);
         Assert.Equal(TelemetryListenerState.Stopped, running.Listener.State);
         using Socket rebound = Network.CreateSender();
         rebound.Bind(new IPEndPoint(IPAddress.Loopback, port));
+    }
+
+    [Fact]
+    public async Task CancellingWhileWaitingToRetryABusyPortStopsPromptlyAsync()
+    {
+        using Socket holder = Network.HoldPort(IPAddress.Loopback);
+        RunningListener running = RunningListener.Start(port: Network.GetLocalPort(holder), retryInterval: Timeout.InfiniteTimeSpan);
+        await Wait.UntilAsync(() => running.Listener.State == TelemetryListenerState.PortBusy);
+
+        await running.DisposeAsync();
+
+        Assert.True(running.Completion.IsCompletedSuccessfully);
+        Assert.Equal(TelemetryListenerState.Stopped, running.Listener.State);
+    }
+
+    [Fact]
+    public async Task CancellingWhileWaitingToReopenAfterAReceiveErrorStopsPromptlyAsync()
+    {
+        RunningListener running = RunningListener.Start(retryInterval: Timeout.InfiniteTimeSpan);
+        await Wait.UntilAsync(() => running.Listener.State == TelemetryListenerState.Listening);
+        running.Faults.FailNextReceive();
+        running.SendToLoopback(s_firstPacket);
+        await Wait.UntilAsync(() => running.Listener.State == TelemetryListenerState.Reopening);
+
+        await running.DisposeAsync();
+
+        Assert.True(running.Completion.IsCompletedSuccessfully);
+        Assert.Equal(TelemetryListenerState.Stopped, running.Listener.State);
     }
 
     private static IPAddress RequireLanAddress()

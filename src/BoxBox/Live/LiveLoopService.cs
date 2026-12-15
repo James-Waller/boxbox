@@ -2,7 +2,7 @@ using BoxBox.Telemetry;
 
 namespace BoxBox.Live;
 
-public sealed partial class LiveLoopService : BackgroundService
+internal sealed partial class LiveLoopService : BackgroundService
 {
     private readonly TelemetryListener _listener;
 

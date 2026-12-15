@@ -19,7 +19,7 @@ internal readonly struct PacketHeader
     public readonly byte PlayerCarIndex;
     public readonly byte SecondaryPlayerCarIndex;
 
-    public static int Size => Unsafe.SizeOf<PacketHeader>();
+    public static int SizeBytes => Unsafe.SizeOf<PacketHeader>();
 
     public static PacketHeader Read(ReadOnlySpan<byte> packet) => MemoryMarshal.Read<PacketHeader>(packet);
 }

@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Xunit;
 
-namespace BoxBox.Tests;
+namespace BoxBox.Tests.Support;
 
-public static class HealthEndpoint
+internal static class HealthEndpoint
 {
     public static async Task<JsonElement> GetAsync(HttpClient client)
     {
@@ -19,6 +19,6 @@ public static class HealthEndpoint
         return document.RootElement.Clone();
     }
 
-    public static JsonElement TelemetryCheck(JsonElement health) =>
+    public static JsonElement GetTelemetryCheck(JsonElement health) =>
         health.GetProperty("checks").GetProperty("telemetry");
 }

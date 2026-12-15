@@ -24,7 +24,7 @@ internal sealed class PacketRouter(IEnumerable<IPacketParser> parsers, PacketCou
             return;
         }
 
-        if (packet.Length < parser.HeaderSize)
+        if (packet.Length < parser.HeaderSizeBytes)
         {
             counters.IncrementTooShortCount();
             return;

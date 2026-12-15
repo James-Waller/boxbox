@@ -6,7 +6,7 @@ internal sealed class Format2026Parser : IPacketParser
 {
     public ushort PacketFormat => 2026;
 
-    public int HeaderSize => PacketHeader.Size;
+    public int HeaderSizeBytes => PacketHeader.SizeBytes;
 
     public void Parse(ReadOnlySpan<byte> packet)
     {

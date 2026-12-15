@@ -2,16 +2,16 @@ using System.Buffers.Binary;
 
 namespace BoxBox.Telemetry.Tests.Support;
 
-public static class SpecPacketBuilder
+internal static class SpecPacketBuilder
 {
-    public const int HeaderSizeFromSpecFieldTable =
+    public const int HeaderSizeBytesFromSpecFieldTable =
         sizeof(ushort) + (5 * sizeof(byte)) + sizeof(ulong) + sizeof(float) + (2 * sizeof(uint)) + (2 * sizeof(byte));
 
-    public static byte[] Header(HeaderFields header) => Packet(header, HeaderSizeFromSpecFieldTable);
+    public static byte[] BuildHeader(HeaderFields header) => BuildPacket(header, HeaderSizeBytesFromSpecFieldTable);
 
-    public static byte[] Packet(HeaderFields header, int packetSize)
+    public static byte[] BuildPacket(HeaderFields header, int packetSizeBytes)
     {
-        byte[] packet = new byte[packetSize];
+        byte[] packet = new byte[packetSizeBytes];
         int headerEnd = WriteHeader(packet, header);
 
         for (int index = headerEnd; index < packet.Length; index++)

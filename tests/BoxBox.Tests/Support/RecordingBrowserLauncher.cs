@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using BoxBox.Browser;
 
-namespace BoxBox.Tests;
+namespace BoxBox.Tests.Support;
 
-public sealed class RecordingBrowserLauncher : IBrowserLauncher
+internal sealed class RecordingBrowserLauncher : IBrowserLauncher
 {
     private readonly ConcurrentQueue<Uri> _openedAddresses = new();
 

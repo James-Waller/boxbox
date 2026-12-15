@@ -1,4 +1,5 @@
 using System.Net;
+using BoxBox.Tests.Support;
 using Xunit;
 
 namespace BoxBox.Tests;

@@ -103,6 +103,13 @@ dotnet_separate_import_directive_groups = false
 dotnet_diagnostic.IDE0005.severity = warning
 dotnet_diagnostic.IDE0040.severity = warning
 dotnet_diagnostic.IDE1006.severity = warning
+dotnet_diagnostic.CA1852.severity = warning
+# CA1852 otherwise skips any project that uses InternalsVisibleTo.
+dotnet_code_quality.CA1852.ignore_internalsvisibleto = true
+
+# Only the host: test projects are executables too, and xunit needs their fixtures public.
+[src/BoxBox/**.cs]
+dotnet_diagnostic.CA1515.severity = warning
 
 [*.{csproj,props,targets,slnx}]
 indent_size = 2

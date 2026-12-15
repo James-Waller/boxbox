@@ -75,8 +75,6 @@ public sealed class TelemetryListener
 
     public TelemetryCounts Counts => _counters.TakeSnapshot();
 
-    internal int BacklogCount => _backlog.Reader.Count;
-
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!BitConverter.IsLittleEndian)

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BoxBox.Tests;
+namespace BoxBox.Tests.Support;
 
 public class IsolatedAppFactory : WebApplicationFactory<Program>
 {
@@ -24,7 +24,7 @@ public class IsolatedAppFactory : WebApplicationFactory<Program>
         File.WriteAllText(Path.Combine(_webRoot, "manifest.webmanifest"), WebManifest);
     }
 
-    public RecordingBrowserLauncher Launcher { get; } = new();
+    internal RecordingBrowserLauncher Launcher { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder

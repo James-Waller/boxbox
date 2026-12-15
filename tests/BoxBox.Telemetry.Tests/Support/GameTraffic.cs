@@ -1,25 +1,25 @@
 namespace BoxBox.Telemetry.Tests.Support;
 
-public static class GameTraffic
+internal static class GameTraffic
 {
     private static readonly PacketRate[] s_rates =
     [
-        new(PacketId: 0, Size: 1325, PerSecond: null),
-        new(PacketId: 2, Size: 1399, PerSecond: null),
-        new(PacketId: 6, Size: 1448, PerSecond: null),
-        new(PacketId: 7, Size: 1445, PerSecond: null),
-        new(PacketId: 13, Size: 273, PerSecond: null),
-        new(PacketId: 16, Size: 269, PerSecond: null),
-        new(PacketId: 11, Size: 1460, PerSecond: 20),
-        new(PacketId: 12, Size: 231, PerSecond: 20),
-        new(PacketId: 10, Size: 1133, PerSecond: 10),
-        new(PacketId: 1, Size: 926, PerSecond: 2),
-        new(PacketId: 5, Size: 1233, PerSecond: 2),
-        new(PacketId: 15, Size: 1231, PerSecond: 1),
-        new(PacketId: 4, Size: 1470, PerSecond: 0.2),
+        new(PacketId: 0, SizeBytes: 1325, PacketsPerSecond: null),
+        new(PacketId: 2, SizeBytes: 1399, PacketsPerSecond: null),
+        new(PacketId: 6, SizeBytes: 1448, PacketsPerSecond: null),
+        new(PacketId: 7, SizeBytes: 1445, PacketsPerSecond: null),
+        new(PacketId: 13, SizeBytes: 273, PacketsPerSecond: null),
+        new(PacketId: 16, SizeBytes: 269, PacketsPerSecond: null),
+        new(PacketId: 11, SizeBytes: 1460, PacketsPerSecond: 20),
+        new(PacketId: 12, SizeBytes: 231, PacketsPerSecond: 20),
+        new(PacketId: 10, SizeBytes: 1133, PacketsPerSecond: 10),
+        new(PacketId: 1, SizeBytes: 926, PacketsPerSecond: 2),
+        new(PacketId: 5, SizeBytes: 1233, PacketsPerSecond: 2),
+        new(PacketId: 15, SizeBytes: 1231, PacketsPerSecond: 1),
+        new(PacketId: 4, SizeBytes: 1470, PacketsPerSecond: 0.2),
     ];
 
-    public static IReadOnlyList<ScheduledPacket> AtSendRate(int framesPerSecond, TimeSpan duration)
+    public static IReadOnlyList<ScheduledPacket> CreateSchedule(int framesPerSecond, TimeSpan duration)
     {
         List<ScheduledPacket> schedule = [];
         int frames = (int)(framesPerSecond * duration.TotalSeconds);
@@ -38,18 +38,18 @@ public static class GameTraffic
                     OverallFrameIdentifier = (uint)frame,
                 };
 
-                schedule.Add(new(TimeSpan.FromSeconds(seconds), SpecPacketBuilder.Packet(header, rate.Size)));
+                schedule.Add(new(TimeSpan.FromSeconds(seconds), SpecPacketBuilder.BuildPacket(header, rate.SizeBytes)));
             }
         }
 
         return schedule;
     }
 
-    private sealed record PacketRate(byte PacketId, int Size, double? PerSecond)
+    private sealed record PacketRate(byte PacketId, int SizeBytes, double? PacketsPerSecond)
     {
         public bool IsDueOn(int frame, int framesPerSecond) =>
-            PerSecond is not double perSecond
+            PacketsPerSecond is not double packetsPerSecond
                 || frame == 0
-                || (int)(frame * perSecond / framesPerSecond) > (int)((frame - 1) * perSecond / framesPerSecond);
+                || (int)(frame * packetsPerSecond / framesPerSecond) > (int)((frame - 1) * packetsPerSecond / framesPerSecond);
     }
 }

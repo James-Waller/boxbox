@@ -6,7 +6,7 @@ namespace BoxBox.Telemetry.Tests.Support;
 
 internal sealed class RunningListener : IAsyncDisposable
 {
-    private readonly CancellationTokenSource _stop = new();
+    private readonly CancellationTokenSource _stopSource = new();
 
     private readonly ConcurrentQueue<TelemetryListenerStateChangedEventArgs> _stateChanges = new();
 
@@ -18,7 +18,7 @@ internal sealed class RunningListener : IAsyncDisposable
         Parser = parser;
         Faults = faults;
         Listener.StateChanged += (_, change) => _stateChanges.Enqueue(change);
-        Run = Listener.RunAsync(_stop.Token);
+        Completion = Listener.RunAsync(_stopSource.Token);
     }
 
     public TelemetryListener Listener { get; }
@@ -27,7 +27,7 @@ internal sealed class RunningListener : IAsyncDisposable
 
     public ReceiveFaults Faults { get; }
 
-    public Task Run { get; }
+    public Task Completion { get; }
 
     public IReadOnlyList<TelemetryListenerState> StateChanges => [.. _stateChanges.Select(change => change.State)];
 
@@ -67,9 +67,9 @@ internal sealed class RunningListener : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Parser.Release();
-        await _stop.CancelAsync();
-        await Run.WaitAsync(Wait.Patience);
-        _stop.Dispose();
+        await _stopSource.CancelAsync();
+        await Completion.WaitAsync(Wait.Patience);
+        _stopSource.Dispose();
         _sender.Dispose();
         Parser.Dispose();
     }

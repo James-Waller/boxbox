@@ -27,7 +27,7 @@ internal sealed class UdpReceiveLoop : IDisposable
 
     private readonly ReportState _report;
 
-    private readonly CancellationTokenSource _stop = new();
+    private readonly CancellationTokenSource _stopSource = new();
 
     private readonly Lock _socketLock = new();
 
@@ -56,7 +56,7 @@ internal sealed class UdpReceiveLoop : IDisposable
 
     public void Dispose()
     {
-        _stop.Cancel();
+        _stopSource.Cancel();
 
         lock (_socketLock)
         {
@@ -64,7 +64,7 @@ internal sealed class UdpReceiveLoop : IDisposable
         }
 
         _thread.Join();
-        _stop.Dispose();
+        _stopSource.Dispose();
     }
 
     private void Run()
@@ -83,17 +83,13 @@ internal sealed class UdpReceiveLoop : IDisposable
             }
 
             _report(TelemetryListenerState.Reopening, port, error);
-
-            if (WaitToRetryOrStop())
-            {
-                return;
-            }
+            WaitBeforeRetrying();
         }
     }
 
     private Socket? TryOpen()
     {
-        while (!_stop.IsCancellationRequested)
+        while (!_stopSource.IsCancellationRequested)
         {
             if (IsPortAlreadyInUse())
             {
@@ -103,7 +99,7 @@ internal sealed class UdpReceiveLoop : IDisposable
             {
                 lock (_socketLock)
                 {
-                    if (_stop.IsCancellationRequested)
+                    if (_stopSource.IsCancellationRequested)
                     {
                         socket.Dispose();
                         return null;
@@ -116,10 +112,7 @@ internal sealed class UdpReceiveLoop : IDisposable
                 return socket;
             }
 
-            if (WaitToRetryOrStop())
-            {
-                return null;
-            }
+            WaitBeforeRetrying();
         }
 
         return null;
@@ -200,7 +193,7 @@ internal sealed class UdpReceiveLoop : IDisposable
             }
             catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
             {
-                return _stop.IsCancellationRequested ? null : exception;
+                return _stopSource.IsCancellationRequested ? null : exception;
             }
 
             long stopwatchTimestamp = Stopwatch.GetTimestamp();
@@ -209,7 +202,7 @@ internal sealed class UdpReceiveLoop : IDisposable
         }
     }
 
-    private bool WaitToRetryOrStop() => _stop.Token.WaitHandle.WaitOne(_retryInterval);
+    private void WaitBeforeRetrying() => _stopSource.Token.WaitHandle.WaitOne(_retryInterval);
 
     private void Close(Socket socket)
     {

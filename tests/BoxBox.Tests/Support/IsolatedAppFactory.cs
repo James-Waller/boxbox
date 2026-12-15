@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BoxBox.Tests;
+namespace BoxBox.Tests.Support;
 
 public class IsolatedAppFactory : WebApplicationFactory<Program>
 {

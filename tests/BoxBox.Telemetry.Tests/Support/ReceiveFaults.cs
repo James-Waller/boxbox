@@ -4,15 +4,15 @@ namespace BoxBox.Telemetry.Tests.Support;
 
 internal sealed class ReceiveFaults
 {
-    private int _failNextReceive;
+    private bool _shouldFailNextReceive;
 
-    public void FailNextReceive() => Volatile.Write(ref _failNextReceive, 1);
+    public void FailNextReceive() => Volatile.Write(ref _shouldFailNextReceive, true);
 
     public ReadOnlySpan<byte> Receive(Socket socket, Span<byte> buffer)
     {
         int length = socket.Receive(buffer);
 
-        if (Interlocked.Exchange(ref _failNextReceive, 0) == 1)
+        if (Interlocked.Exchange(ref _shouldFailNextReceive, false))
         {
             throw new SocketException((int)SocketError.ConnectionReset);
         }

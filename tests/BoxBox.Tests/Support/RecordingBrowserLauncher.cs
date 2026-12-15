@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using BoxBox.Browser;
 
-namespace BoxBox.Tests;
+namespace BoxBox.Tests.Support;
 
 internal sealed class RecordingBrowserLauncher : IBrowserLauncher
 {

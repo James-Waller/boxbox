@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using BoxBox.Tests.Support;
 using Xunit;
 
 namespace BoxBox.Tests;

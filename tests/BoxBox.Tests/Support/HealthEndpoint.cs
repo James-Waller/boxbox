@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Xunit;
 
-namespace BoxBox.Tests;
+namespace BoxBox.Tests.Support;
 
 internal static class HealthEndpoint
 {

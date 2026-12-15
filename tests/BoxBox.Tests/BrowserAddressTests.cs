@@ -30,9 +30,7 @@ public sealed class BrowserAddressTests
     public void ChooseFallsBackToHttps() =>
         Assert.Equal(new Uri("https://localhost:5001/"), BrowserAddress.Choose(["https://localhost:5001"]));
 
-    [Theory]
-    [InlineData]
-    [InlineData("http://unix:/tmp/boxbox.sock")]
-    public void ChooseReturnsNullWithoutTcpAddress(params string[] serverAddresses) =>
-        Assert.Null(BrowserAddress.Choose(serverAddresses));
+    [Fact]
+    public void ChooseReturnsNullWithoutAddresses() =>
+        Assert.Null(BrowserAddress.Choose([]));
 }

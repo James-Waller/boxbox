@@ -80,6 +80,7 @@ The site doesn't ship to players, so its changes use a type that doesn't release
 [CI](workflows/ci.yaml) runs on every pull request, and all its jobs must pass:
 
 - **app**, **web** and **site** run the commands above, with formatting checked rather than fixed.
+- **app-windows** builds and tests the app on Windows, where BoxBox ships, leaving the format check to **app**.
 - **installer** builds the installer. To try a pull request, download the Setup.exe from the Artifacts section of the run's summary page, where it's kept for 14 days.
 - **secrets** scans the pull request's commits with [gitleaks](https://github.com/gitleaks/gitleaks).
 

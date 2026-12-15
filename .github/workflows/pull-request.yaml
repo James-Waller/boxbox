@@ -9,9 +9,12 @@ permissions: {}
 env:
   TYPES: feat fix perf refactor test docs ci chore
   RELEASING_TYPES: feat fix perf
-  # Bots that name their own branches and open pull requests without an issue. Only [bot] logins, which no person can register.
+  # Bots that name their own branches, open pull requests without an issue and quote release notes that can contain tasks. Only [bot] logins, which no person can register.
   # JSON, so contains() matches whole logins rather than substrings.
   EXEMPT_BOTS: '["dependabot[bot]"]'
+  # GitHub ignores closing keywords and tasks in code and comments, so the checks strip both first. Inline code stays within one line, so a stray backtick can't hide a task.
+  STRIP_CODE_AND_COMMENTS: 's/^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1//gms; s/(`+).*?\1//g; s/<!--.*?-->//gs'
+  INCOMPLETE_TASK: '^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+\[ \]([[:space:]]|$)'
 
 jobs:
   pull-request:
@@ -45,7 +48,7 @@ jobs:
             exit 1
           fi
 
-      - name: Linked Issue Ticked
+      - name: Linked Issue Tasks
         if: ${{ !cancelled() && !contains(fromJSON(env.EXEMPT_BOTS), github.event.pull_request.user.login) }}
         shell: bash
         env:
@@ -54,9 +57,7 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          # GitHub ignores closing keywords and task boxes in code and comments, so these must too.
-          strip_code_and_comments() { perl -0pe 's/^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1//gms; s/(`+).*?\1//gs; s/<!--.*?-->//gs'; }
-          issues=$(strip_code_and_comments <<< "$BODY" | grep -oiE '\b(closes|fixes|resolves)[[:space:]]+#[0-9]+\b' | grep -oE '[0-9]+$' | sort -un || true)
+          issues=$(perl -0pe "$STRIP_CODE_AND_COMMENTS" <<< "$BODY" | grep -oiE '\b(closes|fixes|resolves)[[:space:]]+#[0-9]+\b' | grep -oE '[0-9]+$' | sort -un || true)
           if [[ -z $issues ]]; then
             releasing="^(${RELEASING_TYPES// /|})(\([^()[:space:]]+\))?!?: "
             if [[ $TITLE =~ $releasing ]]; then
@@ -79,11 +80,26 @@ jobs:
               failed=1
               continue
             fi
-            unticked=$(jq -r '.body // ""' <<< "$issue" | strip_code_and_comments | grep -cE '^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+\[ \]([[:space:]]|$)' || true)
-            if (( unticked > 0 )); then
-              boxes=$([[ $unticked == 1 ]] && echo box || echo boxes)
-              echo "::error::Issue #$number has $unticked unticked $boxes. Tick them, then re-run this job."
+            incomplete=$(jq -r '.body // ""' <<< "$issue" | perl -0pe "$STRIP_CODE_AND_COMMENTS" | grep -cE "$INCOMPLETE_TASK" || true)
+            if (( incomplete > 0 )); then
+              tasks=$([[ $incomplete == 1 ]] && echo task || echo tasks)
+              echo "::error::Issue #$number has $incomplete incomplete $tasks. Re-run this job once every task is complete."
               failed=1
             fi
           done
           exit "$failed"
+
+      # Marking a task complete edits the description, which runs this workflow again by itself.
+      - name: Pull Request Tasks
+        if: ${{ !cancelled() && !contains(fromJSON(env.EXEMPT_BOTS), github.event.pull_request.user.login) }}
+        shell: bash
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          incomplete=$(perl -0pe "$STRIP_CODE_AND_COMMENTS" <<< "$BODY" | grep -cE "$INCOMPLETE_TASK" || true)
+          if (( incomplete > 0 )); then
+            tasks=$([[ $incomplete == 1 ]] && echo task || echo tasks)
+            echo "::error::The description has $incomplete incomplete $tasks."
+            exit 1
+          fi
+          echo "Every task in the description is complete."

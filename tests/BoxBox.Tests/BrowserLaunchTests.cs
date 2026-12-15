@@ -10,12 +10,15 @@ namespace BoxBox.Tests;
 
 public sealed class BrowserLaunchTests
 {
+    private static readonly TimeSpan s_launchPatience = TimeSpan.FromSeconds(10);
+
     [Fact]
-    public void StartOutsideDevelopmentOpensBrowserAtBoundAddress()
+    public async Task StartOutsideDevelopmentOpensBrowserAtBoundAddressAsync()
     {
         using KestrelFactory factory = new(Environments.Production);
 
         factory.StartServer();
+        await factory.Launcher.Opened.WaitAsync(s_launchPatience, TestContext.Current.CancellationToken);
 
         Uri boundAddress = new(Assert.Single(factory.ServerAddresses));
         Uri openedAddress = Assert.Single(factory.Launcher.OpenedAddresses);

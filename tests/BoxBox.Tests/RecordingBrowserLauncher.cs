@@ -1,12 +1,21 @@
+using System.Collections.Concurrent;
 using BoxBox.Browser;
 
 namespace BoxBox.Tests;
 
 public sealed class RecordingBrowserLauncher : IBrowserLauncher
 {
-    private readonly List<Uri> _openedAddresses = new();
+    private readonly ConcurrentQueue<Uri> _openedAddresses = new();
 
-    public IReadOnlyList<Uri> OpenedAddresses => _openedAddresses;
+    private readonly TaskCompletionSource _opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public void Open(Uri address) => _openedAddresses.Add(address);
+    public IReadOnlyCollection<Uri> OpenedAddresses => _openedAddresses;
+
+    public Task Opened => _opened.Task;
+
+    public void Open(Uri address)
+    {
+        _openedAddresses.Enqueue(address);
+        _opened.TrySetResult();
+    }
 }

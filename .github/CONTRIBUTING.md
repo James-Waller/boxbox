@@ -153,7 +153,33 @@ Titles are plain English, describing the problem or the work, such as `Lap times
 
 ## 🎨 Code Standards
 
-The build enforces the C# conventions in [.editorconfig](../.editorconfig), and `npm run lint` the TypeScript ones in [eslint.config.js](../web/eslint.config.js), so `dotnet format` and lint tell you what's wrong. Review checks the few the tools can't, listed below.
+The build enforces the C# conventions in [.editorconfig](../.editorconfig), and `npm run lint` the TypeScript ones in [eslint.config.js](../web/eslint.config.js). Review checks the rest, below.
+
+### 📛 Naming
+
+In C# and TypeScript:
+
+- Methods are verbs that say what they do: `IncrementReceivedCount()`, not `CountReceived()`. Tests and React components are named for what they check or render.
+- Properties, fields and constants are nouns that say what they hold, with the unit or kind unless a type already says it: `StopwatchTimestamp`, `FastestPacketsPerSecond`. One holding a function is named like a method: `setTheme`.
+- Anything true or false reads as a yes or no: `IsPortAlreadyInUse()`, `ListenOnNetwork`.
+- `Try` marks an operation that can fail without throwing: `TryOpen()`, `tryStoreTheme()`.
+- A value whose meaning isn't obvious gets a named type, such as a delegate or record, rather than an `Action`, `Func` or tuple: `ReportState`.
+- Each stage has its own word: a datagram on the socket, a packet once received (`ReceivedPacket`), and BoxBox's model once parsed.
+
+### 💬 Comments
+
+- C#, TypeScript, JavaScript, CSS and HTML have no comments, not even XML doc comments or TODOs: a TODO is an issue. In CSS, name magic numbers as custom properties.
+- The exception is a workaround for a fault outside the code, such as a spec error or a tool's bug: start it with `Workaround:`, say what's wrong and link the issue tracking it, ours or upstream.
+- Config files, including config written as code such as `eslint.config.js`, may give a short reason for a non-obvious setting: why, never what. Where a format has no comments, such as `package.json`, the reason goes in the pull request.
+- Generated files, template prompts and the version after a pinned action's SHA keep their comments.
+
+### 🧱 Boundaries
+
+[The architecture](../docs/architecture.md#-projects) says what each project may hold and reference.
+
+- Types are internal, like `PacketRouter`, unless another project uses them. Test classes and the fixtures they take must be public.
+- Production code has no members only tests use, except an internal constructor for passing in dependencies, as in `TelemetryListener`. Tests reach internals through `InternalsVisibleTo`, and keep helpers such as `RunningListener` in test projects.
+- A library's root holds its public API, and its internal types sit in folders named by their job, such as `Receiving` in `BoxBox.Telemetry`.
 
 ### 🔷 C#
 
@@ -184,23 +210,16 @@ UI components come from [shadcn/ui](https://ui.shadcn.com/), configured by [comp
 
 ---
 
-## ✍️ Writing, Comments and Files
+## ✍️ Writing and Files
 
-- Use British English spelling and terminology in comments, docs and UI text. Keep external identifiers as they are (e.g. CSS `color`, library APIs).
-- Headings, table headers and form field labels use Title Case, with short joining words such as and, of, the, to, in and for in lower case unless they come first, as in `How to Make It Happen`. Commit messages, pull request titles and labels keep their own conventions.
-- Do not use em dashes (—). Use a spaced hyphen instead, as in `this - that`.
-- Do not hard-wrap prose in Markdown and plain text files. Write each paragraph or list item as a single line and let the editor wrap it. Files a formatter owns, such as HTML, TSX, CSS and YAML, follow its output, prose included.
+- Use British English in comments, docs and UI text, keeping external identifiers such as CSS `color`.
+- Headings, table headers and form labels use Title Case, with short joining words such as and, of and the in lower case unless first: `How to Make It Happen`.
+- Use a spaced hyphen, never an em dash (—): `this - that`.
+- Don't hard-wrap Markdown or plain text: one line per paragraph or list item. Files a formatter owns, such as YAML, follow its output.
 - Docs describe what exists. Plans live only in [the architecture](../docs/architecture.md) and [the roadmap](../docs/roadmap.md).
-- Keep docs close to what they describe, and update the relevant README when behaviour changes.
-- Give every fact one home, and link to it from anywhere else rather than repeating it.
-- Don't copy lists that live in code or config, such as test values or enum members, into docs, as copies go stale. Name the file and, where it helps, the constant or section.
-- Code carries its meaning in names: types, members, variables, constants and test names. C#, TypeScript, JavaScript, CSS and HTML have no comments, including XML doc comments and TODOs, as a TODO is an issue. In CSS, name magic numbers as custom properties.
-- The exception is a workaround: code that deliberately does something other than the obvious because something outside it is wrong, such as a value the spec has swapped or a bug in a tool. Start the comment with `Workaround:`, say what's wrong, and link the issue that tracks it, ours or upstream, so it can come out when that's fixed. If there's no issue yet, open one. `git grep "Workaround:"` lists them all.
-- Config files can't name their reasons, so a short comment may explain a non-obvious setting: why, never what, ideally one line. This covers workflows, `dependabot.yaml`, `cliff.toml`, `wrangler.jsonc`, `.editorconfig`, MSBuild files, git and ignore files, and config written as code, such as `eslint.config.js` and `vite.config.ts`.
-- Where a format has no comments, such as `package.json` or a JSON `.prettierrc`, the reason lives in the pull request that made the change.
-- Generated files, such as `web/src/components/ui/`, keep their own comments. So do the prompts in issue and pull request templates, which `/pr` follows, and the version after a pinned action's SHA, which Dependabot keeps current.
-- Docs name three roles: the developer, who makes a change; the reviewer, who reviews its pull request; and the owner, who alone merges, releases, changes repository settings and enforces the Code of Conduct. Committed Claude Code files, such as `CLAUDE.md` and anything in `.claude/`, use them too, never a name or "the user".
-- YAML files use `.yaml`, never `.yml`. The exception is files whose name GitHub fixes, such as `.github/ISSUE_TEMPLATE/config.yml` and the discussion forms in `.github/DISCUSSION_TEMPLATE/`.
+- Give every fact one home, close to what it describes and kept current, and link to it rather than repeating it or copying lists from code or config.
+- Docs, `CLAUDE.md` and `.claude/` name roles, never people or "the user": the developer, the reviewer and the owner, who alone merges, releases, changes repository settings and enforces the Code of Conduct.
+- YAML files use `.yaml`, except where GitHub fixes the name, as in `.github/ISSUE_TEMPLATE/config.yml`.
 
 ---
 

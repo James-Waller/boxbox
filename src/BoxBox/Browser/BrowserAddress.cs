@@ -6,13 +6,12 @@ internal static class BrowserAddress
 
     public static Uri? Choose(IEnumerable<string> serverAddresses)
     {
-        List<BindingAddress> tcpAddresses = serverAddresses
+        List<BindingAddress> addresses = serverAddresses
             .Select(BindingAddress.Parse)
-            .Where(address => !address.IsUnixPipe && !address.IsNamedPipe)
             .ToList();
 
-        BindingAddress? chosen = tcpAddresses.Find(address => address.Scheme == Uri.UriSchemeHttp)
-            ?? tcpAddresses.FirstOrDefault();
+        BindingAddress? chosen = addresses.Find(address => address.Scheme == Uri.UriSchemeHttp)
+            ?? addresses.FirstOrDefault();
 
         if (chosen is null)
         {

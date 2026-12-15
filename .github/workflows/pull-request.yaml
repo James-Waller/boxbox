@@ -83,7 +83,7 @@ jobs:
             incomplete=$(jq -r '.body // ""' <<< "$issue" | perl -0pe "$STRIP_CODE_AND_COMMENTS" | grep -cE "$INCOMPLETE_TASK" || true)
             if (( incomplete > 0 )); then
               tasks=$([[ $incomplete == 1 ]] && echo task || echo tasks)
-              echo "::error::Issue #$number has $incomplete incomplete $tasks. Mark them complete, then re-run this job."
+              echo "::error::Issue #$number has $incomplete incomplete $tasks. Re-run this job once every task is complete."
               failed=1
             fi
           done
@@ -99,7 +99,7 @@ jobs:
           incomplete=$(perl -0pe "$STRIP_CODE_AND_COMMENTS" <<< "$BODY" | grep -cE "$INCOMPLETE_TASK" || true)
           if (( incomplete > 0 )); then
             tasks=$([[ $incomplete == 1 ]] && echo task || echo tasks)
-            echo "::error::The description has $incomplete incomplete $tasks. Mark them complete."
+            echo "::error::The description has $incomplete incomplete $tasks."
             exit 1
           fi
           echo "Every task in the description is complete."

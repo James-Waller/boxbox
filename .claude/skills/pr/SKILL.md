@@ -35,7 +35,7 @@ Read `.github/pull_request_template.md` now and fill in its sections in order. A
 - Follow each section's HTML comment, including when to delete the section, then remove every comment.
 - List only tests actually run in this session, with their results, plus anything the developer says was checked by hand. If nothing was run, say so. Never claim a test that did not happen.
 - Write the Review Guide from the diff alone: describe what the code in it does, naming only files, types and members that appear in it, never what the issue or the conversation intended.
-- The Review tasks are the reviewer's. Leave both incomplete, and when updating, mark them incomplete again even if they were complete, as the diff they were checked against may have changed.
+- The Review tasks are the reviewer's, so leave them incomplete. When updating, mark them incomplete again even if they were complete, as the diff they were checked against may have changed.
 - When updating, start the Manual Checks from the current description. Keep a complete task complete unless the changes since the description was last written could affect it, then mark it incomplete. Those changes are the commits not yet on the remote branch (`git log origin/<branch>..HEAD` after `git fetch origin`), every commit after a rebase, and any commit on the remote branch the current description doesn't cover. If unsure whether a change could affect a check, mark it incomplete.
 - Never mark any other task complete, in the pull request or the issue it closes.
 - The writing conventions in "Writing, Comments and Files" in `.github/CONTRIBUTING.md` apply to the title and body.

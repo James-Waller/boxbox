@@ -45,7 +45,8 @@ public sealed class BrowserLaunchTests
         public KestrelFactory(string environment)
         {
             _environment = environment;
-            UseKestrel(0);
+            // Workaround: UseKestrel(0) throws if the app starts before the factory sets the port, so the port comes from the urls setting instead: https://github.com/dotnet/aspnetcore/issues/70662
+            UseKestrel();
         }
 
         public ICollection<string> ServerAddresses =>
@@ -54,7 +55,9 @@ public sealed class BrowserLaunchTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
-            builder.UseEnvironment(_environment);
+            builder
+                .UseEnvironment(_environment)
+                .UseSetting(WebHostDefaults.ServerUrlsKey, "http://127.0.0.1:0");
         }
     }
 }

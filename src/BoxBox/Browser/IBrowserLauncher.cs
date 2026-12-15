@@ -1,6 +1,6 @@
 namespace BoxBox.Browser;
 
-public interface IBrowserLauncher
+internal interface IBrowserLauncher
 {
     void Open(Uri address);
 }

@@ -1,6 +1,6 @@
 namespace BoxBox.Browser;
 
-public static class BrowserAddress
+internal static class BrowserAddress
 {
     private static readonly string[] s_wildcardHosts = ["0.0.0.0", "[::]", "+", "*"];
 

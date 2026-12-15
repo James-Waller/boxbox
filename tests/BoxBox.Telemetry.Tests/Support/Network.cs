@@ -4,7 +4,7 @@ using System.Net.Sockets;
 
 namespace BoxBox.Telemetry.Tests.Support;
 
-public static class Network
+internal static class Network
 {
     public static IPAddress? FindLanAddress() =>
         NetworkInterface.GetAllNetworkInterfaces()
@@ -23,5 +23,5 @@ public static class Network
         return holder;
     }
 
-    public static int PortOf(Socket socket) => ((IPEndPoint)socket.LocalEndPoint!).Port;
+    public static int GetLocalPort(Socket socket) => ((IPEndPoint)socket.LocalEndPoint!).Port;
 }

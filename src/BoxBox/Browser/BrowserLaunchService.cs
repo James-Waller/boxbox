@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 
 namespace BoxBox.Browser;
 
-public sealed partial class BrowserLaunchService(
+internal sealed partial class BrowserLaunchService(
     IServer server,
     IHostApplicationLifetime lifetime,
     IBrowserLauncher launcher,

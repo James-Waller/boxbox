@@ -4,7 +4,7 @@ internal interface IPacketParser
 {
     ushort PacketFormat { get; }
 
-    int HeaderSize { get; }
+    int HeaderSizeBytes { get; }
 
     void Parse(ReadOnlySpan<byte> packet);
 }

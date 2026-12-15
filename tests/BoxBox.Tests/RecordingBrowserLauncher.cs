@@ -3,7 +3,7 @@ using BoxBox.Browser;
 
 namespace BoxBox.Tests;
 
-public sealed class RecordingBrowserLauncher : IBrowserLauncher
+internal sealed class RecordingBrowserLauncher : IBrowserLauncher
 {
     private readonly ConcurrentQueue<Uri> _openedAddresses = new();
 

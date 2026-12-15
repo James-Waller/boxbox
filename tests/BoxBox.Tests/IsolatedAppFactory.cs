@@ -24,7 +24,7 @@ public class IsolatedAppFactory : WebApplicationFactory<Program>
         File.WriteAllText(Path.Combine(_webRoot, "manifest.webmanifest"), WebManifest);
     }
 
-    public RecordingBrowserLauncher Launcher { get; } = new();
+    internal RecordingBrowserLauncher Launcher { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder

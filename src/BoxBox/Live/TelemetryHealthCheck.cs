@@ -3,7 +3,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace BoxBox.Live;
 
-public sealed class TelemetryHealthCheck(TelemetryListener listener) : IHealthCheck
+internal sealed class TelemetryHealthCheck(TelemetryListener listener) : IHealthCheck
 {
     public static HealthCheckResult Evaluate(TelemetryListenerState state, int port, TelemetryCounts counts)
     {

@@ -16,7 +16,7 @@ public sealed class PacketRouterTests
         using RecordingParser format2025 = new(packetFormat: 2025);
         using RecordingParser format2026 = new(packetFormat: 2026);
         PacketRouter router = new([format2025, format2026], _counters);
-        byte[] packet = SpecPacketBuilder.Packet(new() { PacketFormat = 2026, PacketId = 2 }, packetSize: 1399);
+        byte[] packet = SpecPacketBuilder.BuildPacket(new() { PacketFormat = 2026, PacketId = 2 }, packetSizeBytes: 1399);
 
         router.Route(packet);
 
@@ -31,7 +31,7 @@ public sealed class PacketRouterTests
         using RecordingParser format2026 = new();
         PacketRouter router = new([format2026], _counters);
 
-        router.Route(SpecPacketBuilder.Header(new() { PacketFormat = 2025 }));
+        router.Route(SpecPacketBuilder.BuildHeader(new() { PacketFormat = 2025 }));
 
         Assert.Empty(format2026.Packets);
         Assert.Equal(new TelemetryCounts(Received: 0, Dropped: 0, Parsed: 0, UnsupportedFormat: 1, TooShort: 0), _counters.TakeSnapshot());
@@ -41,11 +41,11 @@ public sealed class PacketRouterTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    [InlineData(SpecPacketBuilder.HeaderSizeFromSpecFieldTable - 1)]
+    [InlineData(SpecPacketBuilder.HeaderSizeBytesFromSpecFieldTable - 1)]
     public void PacketTooShortForHeaderIsCountedAndSkipped(int length)
     {
         PacketRouter router = new(PacketFormats.CreateSupportedParsers(), _counters);
-        byte[] header = SpecPacketBuilder.Header(new());
+        byte[] header = SpecPacketBuilder.BuildHeader(new());
 
         router.Route(header.AsSpan(0, length));
 
@@ -57,7 +57,7 @@ public sealed class PacketRouterTests
     {
         PacketRouter router = new(PacketFormats.CreateSupportedParsers(), _counters);
 
-        router.Route(SpecPacketBuilder.Header(new() { PacketFormat = 2026 }));
+        router.Route(SpecPacketBuilder.BuildHeader(new() { PacketFormat = 2026 }));
 
         Assert.Equal(1, _counters.TakeSnapshot().Parsed);
     }

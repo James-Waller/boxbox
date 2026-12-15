@@ -12,7 +12,7 @@ internal sealed class RecordingParser(ushort packetFormat = 2026) : IPacketParse
 
     public ushort PacketFormat => packetFormat;
 
-    public int HeaderSize => PacketHeader.Size;
+    public int HeaderSizeBytes => PacketHeader.SizeBytes;
 
     public IReadOnlyList<byte[]> Packets => [.. _packets];
 

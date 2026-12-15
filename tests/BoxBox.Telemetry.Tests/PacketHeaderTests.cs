@@ -10,14 +10,14 @@ public sealed class PacketHeaderTests
     [Fact]
     public void HeaderSizeMatchesSpecFieldTable()
     {
-        Assert.Equal(SpecPacketBuilder.HeaderSizeFromSpecFieldTable, Unsafe.SizeOf<PacketHeader>());
-        Assert.Equal(SpecPacketBuilder.HeaderSizeFromSpecFieldTable, PacketHeader.Size);
+        Assert.Equal(SpecPacketBuilder.HeaderSizeBytesFromSpecFieldTable, Unsafe.SizeOf<PacketHeader>());
+        Assert.Equal(SpecPacketBuilder.HeaderSizeBytesFromSpecFieldTable, PacketHeader.SizeBytes);
     }
 
     [Fact]
     public void SpecBuilderWritesHeaderOfSpecSize()
     {
-        Assert.Equal(SpecPacketBuilder.HeaderSizeFromSpecFieldTable, SpecPacketBuilder.Header(new()).Length);
+        Assert.Equal(SpecPacketBuilder.HeaderSizeBytesFromSpecFieldTable, SpecPacketBuilder.BuildHeader(new()).Length);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class PacketHeaderTests
             SecondaryPlayerCarIndex = 0x1D,
         };
 
-        PacketHeader header = PacketHeader.Read(SpecPacketBuilder.Header(written));
+        PacketHeader header = PacketHeader.Read(SpecPacketBuilder.BuildHeader(written));
 
         Assert.Equal(written.PacketFormat, header.PacketFormat);
         Assert.Equal(written.GameYear, header.GameYear);

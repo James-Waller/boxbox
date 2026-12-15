@@ -1,6 +1,6 @@
 namespace BoxBox.Telemetry.Tests.Support;
 
-public static class Wait
+internal static class Wait
 {
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 

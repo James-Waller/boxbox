@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace BoxBox.Browser;
 
-public sealed class ShellBrowserLauncher : IBrowserLauncher
+internal sealed class ShellBrowserLauncher : IBrowserLauncher
 {
     public void Open(Uri address)
     {

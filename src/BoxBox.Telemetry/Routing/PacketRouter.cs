@@ -1,18 +1,18 @@
 using System.Buffers.Binary;
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Counting;
 
 namespace BoxBox.Telemetry.Routing;
 
 internal sealed class PacketRouter
 {
-    private readonly Dictionary<ushort, IPacketParser> _parsersByFormat;
+    private readonly Dictionary<ushort, IFormatParser> _parsersByFormat;
 
     private readonly PacketCounters _counters;
 
     private readonly ReportReadFailure _report;
 
-    public PacketRouter(IEnumerable<IPacketParser> parsers, PacketCounters counters, ReportReadFailure report)
+    public PacketRouter(IEnumerable<IFormatParser> parsers, PacketCounters counters, ReportReadFailure report)
     {
         _parsersByFormat = parsers.ToDictionary(parser => parser.PacketFormat);
         _counters = counters;
@@ -29,7 +29,7 @@ internal sealed class PacketRouter
 
         ushort packetFormat = BinaryPrimitives.ReadUInt16LittleEndian(packet);
 
-        if (!_parsersByFormat.TryGetValue(packetFormat, out IPacketParser? parser))
+        if (!_parsersByFormat.TryGetValue(packetFormat, out IFormatParser? parser))
         {
             Fail(new(ReadFailure.UnsupportedFormat) { PacketFormat = packetFormat });
             return null;

@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Formats.Format2026;
 using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Tests.Support;
 
-internal sealed class RecordingParser(ushort packetFormat = 2026) : IPacketParser, IDisposable
+internal sealed class RecordingParser(ushort packetFormat = 2026) : IFormatParser, IDisposable
 {
     private readonly ConcurrentQueue<byte[]> _packets = new();
 

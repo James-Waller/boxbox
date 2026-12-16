@@ -1,11 +1,12 @@
 using System.Collections.Immutable;
 using System.Globalization;
-using BoxBox.Domain;
+using BoxBox.Domain.Models;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Formats.Format2026;
 
-internal static class LapDataParser
+internal sealed class LapDataParser : IPacketParser
 {
     private const int MillisecondsPerSecond = 1_000;
 
@@ -15,7 +16,11 @@ internal static class LapDataParser
 
     private const byte ResultStatusInactive = 1;
 
-    public static RunningOrderUpdate Parse(ReadOnlySpan<byte> packet, ReportReadFailure report)
+    public PacketId PacketId => PacketId.LapData;
+
+    public int SizeBytes => PacketLapData.SizeBytes;
+
+    public SessionUpdate Parse(ReadOnlySpan<byte> packet, ReportReadFailure report)
     {
         PacketLapData lapData = PacketLapData.Read(packet);
         ReadOnlySpan<LapData> cars = lapData.LapData;
@@ -114,7 +119,6 @@ internal static class LapDataParser
     private static ReadFailedEventArgs UnknownValue(string fieldName, string fieldValue, int carIndex) =>
         new(ReadFailure.UnknownValue)
         {
-            PacketFormat = Format2026Parser.Format,
             PacketId = (byte)PacketId.LapData,
             CarIndex = carIndex,
             FieldName = fieldName,

@@ -1,4 +1,4 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry;
 
 namespace BoxBox.Live;
@@ -35,7 +35,8 @@ internal sealed partial class FailureLog(ILogger<FailureLog> logger)
                 LogParserError(logger, level, failure.Error, failure.PacketFormat);
                 break;
             default:
-                throw new ArgumentOutOfRangeException(nameof(failure), failure.Failure, null);
+                LogOtherFailure(logger, level, failure.Error, failure.Failure);
+                break;
         }
     }
 
@@ -72,6 +73,9 @@ internal sealed partial class FailureLog(ILogger<FailureLog> logger)
 
     [LoggerMessage(Message = "Skipped a packet in format {PacketFormat}, as its parser failed")]
     private static partial void LogParserError(ILogger logger, LogLevel level, Exception? exception, ushort? packetFormat);
+
+    [LoggerMessage(Message = "Reading the game's telemetry failed with {Failure}")]
+    private static partial void LogOtherFailure(ILogger logger, LogLevel level, Exception? exception, ReadFailure failure);
 
     [LoggerMessage(Message = "Skipped a {UpdateType}, as applying it to the live session failed")]
     private static partial void LogApplyFailed(ILogger logger, LogLevel level, Exception exception, string updateType);

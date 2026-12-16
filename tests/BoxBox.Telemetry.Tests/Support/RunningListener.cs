@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 
 namespace BoxBox.Telemetry.Tests.Support;
 

@@ -1,3 +1,5 @@
+using BoxBox.Domain.Models;
+using BoxBox.Domain.Updates;
 using Xunit;
 
 namespace BoxBox.Domain.Tests;
@@ -130,16 +132,56 @@ public sealed class SessionTests
     }
 
     [Fact]
-    public void UnknownUpdateIsRefused()
+    public void UpdateAppliesItself()
+    {
+        Session session = Session.Start(SessionId);
+        Session applied = new(SessionId, [new Car(9)]);
+
+        Assert.Same(applied, session.Apply(new FixedResultUpdate(SessionId, applied)));
+    }
+
+    [Fact]
+    public void UpdateForAnotherSessionIsNotApplied()
     {
         Session session = Session.Start(SessionId);
 
-        Assert.Throws<ArgumentException>(() => session.Apply(new UnknownUpdate(SessionId)));
+        Assert.Throws<ArgumentException>(() => session.Apply(new FixedResultUpdate(SessionId + 1, session)));
+    }
+
+    [Fact]
+    public void FirstUpdateSetsTheNumberOfCarSlots()
+    {
+        Session session = Session.Start(SessionId).Apply(RunningOrder(s_entry, null, null));
+
+        Assert.Equal(3, session.Cars.Length);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void RunningOrderUpdateWithADifferentNumberOfCarSlotsIsRefused(int slotCount)
+    {
+        Session session = Session.Start(SessionId).Apply(Drivers(s_driver, null));
+
+        Assert.Throws<ArgumentException>(() => session.Apply(RunningOrder([.. Enumerable.Repeat(s_entry, slotCount)])));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void DriversUpdateWithADifferentNumberOfCarSlotsIsRefused(int slotCount)
+    {
+        Session session = Session.Start(SessionId).Apply(RunningOrder(s_entry, null));
+
+        Assert.Throws<ArgumentException>(() => session.Apply(Drivers([.. Enumerable.Repeat(s_driver, slotCount)])));
     }
 
     private static RunningOrderUpdate RunningOrder(params RunningOrderEntry?[] entries) => new(SessionId, [.. entries]);
 
     private static DriversUpdate Drivers(params Driver?[] drivers) => new(SessionId, [.. drivers]);
 
-    private sealed record UnknownUpdate(ulong SessionId) : SessionUpdate(SessionId);
+    private sealed record FixedResultUpdate(ulong SessionId, Session Result) : SessionUpdate(SessionId)
+    {
+        protected override Session ApplyTo(Session session) => Result;
+    }
 }

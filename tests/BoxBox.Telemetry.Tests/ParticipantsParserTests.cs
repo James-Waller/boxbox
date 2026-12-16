@@ -1,4 +1,5 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Models;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Formats.Format2026;
 using BoxBox.Telemetry.Testing;
 using Xunit;

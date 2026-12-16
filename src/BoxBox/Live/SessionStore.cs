@@ -1,4 +1,5 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Models;
+using BoxBox.Domain.Updates;
 
 namespace BoxBox.Live;
 

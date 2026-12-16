@@ -1,14 +1,19 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
-using BoxBox.Domain;
+using BoxBox.Domain.Models;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Formats.Format2026;
 
-internal static class ParticipantsParser
+internal sealed class ParticipantsParser : IPacketParser
 {
-    public static DriversUpdate Parse(ReadOnlySpan<byte> packet, ReportReadFailure report)
+    public PacketId PacketId => PacketId.Participants;
+
+    public int SizeBytes => PacketParticipantsData.SizeBytes;
+
+    public SessionUpdate Parse(ReadOnlySpan<byte> packet, ReportReadFailure report)
     {
         PacketParticipantsData participants = PacketParticipantsData.Read(packet);
         ReadOnlySpan<ParticipantData> cars = participants.Participants;
@@ -32,7 +37,6 @@ internal static class ParticipantsParser
 
         report(new(ReadFailure.UnknownValue)
         {
-            PacketFormat = Format2026Parser.Format,
             PacketId = (byte)PacketId.Participants,
             FieldName = "m_numActiveCars",
             FieldValue = numActiveCars.ToString(CultureInfo.InvariantCulture),

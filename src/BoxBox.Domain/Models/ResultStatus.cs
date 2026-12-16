@@ -1,4 +1,4 @@
-namespace BoxBox.Domain;
+namespace BoxBox.Domain.Models;
 
 public enum ResultStatus
 {

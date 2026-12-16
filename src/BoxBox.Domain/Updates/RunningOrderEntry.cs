@@ -1,4 +1,6 @@
-namespace BoxBox.Domain;
+using BoxBox.Domain.Models;
+
+namespace BoxBox.Domain.Updates;
 
 public sealed record RunningOrderEntry(
     int? Position,

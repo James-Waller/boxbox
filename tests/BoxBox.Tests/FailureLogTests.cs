@@ -1,4 +1,4 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 using BoxBox.Live;
 using BoxBox.Telemetry;
 using BoxBox.Tests.Support;
@@ -88,6 +88,17 @@ public sealed class FailureLogTests : IDisposable
         _failureLog.LogReadFailure(new(ReadFailure.UnsupportedFormat) { PacketFormat = 2025 }, sessionId: 1);
 
         Assert.Equal([LogLevel.Warning, LogLevel.Debug, LogLevel.Warning], Levels());
+    }
+
+    public static TheoryData<ReadFailure> EveryReadFailure => [.. Enum.GetValues<ReadFailure>(), (ReadFailure)int.MaxValue];
+
+    [Theory]
+    [MemberData(nameof(EveryReadFailure))]
+    public void EveryReadFailureIsLoggedWithoutThrowing(ReadFailure failure)
+    {
+        _failureLog.LogReadFailure(new(failure) { Error = new InvalidOperationException() }, sessionId: 1);
+
+        Assert.Equal(LogLevel.Warning, Assert.Single(_logs.Entries).Level);
     }
 
     [Fact]

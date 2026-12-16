@@ -1,4 +1,4 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Counting;
 using BoxBox.Telemetry.Formats;
 using BoxBox.Telemetry.Routing;
@@ -178,5 +178,5 @@ public sealed class PacketRouterTests
         long parserError = 0) =>
         new(Received: 0, Dropped: 0, parsed, unsupportedFormat, tooShort, wrongSize, unknownValue, parserError);
 
-    private PacketRouter CreateRouter(params IPacketParser[] parsers) => new(parsers, _counters, _failures.Add);
+    private PacketRouter CreateRouter(params IFormatParser[] parsers) => new(parsers, _counters, _failures.Add);
 }

@@ -1,5 +1,5 @@
 using System.Globalization;
-using BoxBox.Live;
+using BoxBox.Health;
 using BoxBox.Telemetry;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Xunit;

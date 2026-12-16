@@ -1,7 +1,7 @@
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Counting;
 using BoxBox.Telemetry.Formats;
 using BoxBox.Telemetry.Receiving;
@@ -47,7 +47,7 @@ public sealed class TelemetryListener
 
     internal TelemetryListener(
         TelemetryListenerOptions options,
-        IEnumerable<IPacketParser> parsers,
+        IEnumerable<IFormatParser> parsers,
         int backlogCapacity,
         TimeSpan retryInterval,
         ReceiveDatagram receive)

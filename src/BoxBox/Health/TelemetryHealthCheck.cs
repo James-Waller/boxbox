@@ -1,7 +1,8 @@
+using BoxBox.Live;
 using BoxBox.Telemetry;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace BoxBox.Live;
+namespace BoxBox.Health;
 
 internal sealed class TelemetryHealthCheck(TelemetryListener listener, LiveLoopService liveLoop) : IHealthCheck
 {

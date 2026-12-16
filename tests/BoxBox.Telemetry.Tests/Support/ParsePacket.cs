@@ -1,4 +1,4 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Tests.Support;

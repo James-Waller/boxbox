@@ -2,7 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
-using BoxBox.Domain;
+using BoxBox.Domain.Models;
+using BoxBox.Domain.Updates;
 using BoxBox.Live;
 using BoxBox.Telemetry;
 using BoxBox.Telemetry.Testing;
@@ -146,13 +147,13 @@ public sealed class LiveLoopTests
             logs.CreateLogger<LiveLoopService>());
         Driver driver = new("Alex Testdriver", null, null, null, IsAiControlled: false, IsTelemetryVisible: true);
 
-        await liveLoop.ApplyUpdatesAsync(YieldEachAsync(new UnknownUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
+        await liveLoop.ApplyUpdatesAsync(YieldEachAsync(new FailingUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
 
         Assert.Equal(1, liveLoop.ApplyFailedCount);
         Assert.Same(driver, store.Current?.Cars[0].Driver);
         LogEntry entry = Assert.Single(logs.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
-        Assert.Contains(nameof(UnknownUpdate), entry.Message, StringComparison.Ordinal);
+        Assert.Contains(nameof(FailingUpdate), entry.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -208,7 +209,10 @@ public sealed class LiveLoopTests
         }
     }
 
-    private sealed record UnknownUpdate(ulong SessionId) : SessionUpdate(SessionId);
+    private sealed record FailingUpdate(ulong SessionId) : SessionUpdate(SessionId)
+    {
+        protected override Session ApplyTo(Session session) => throw new InvalidOperationException("The update failed");
+    }
 
     private sealed class LoggingAppFactory : IsolatedAppFactory
     {

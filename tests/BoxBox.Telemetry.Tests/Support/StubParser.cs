@@ -1,10 +1,10 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Formats.Format2026;
 using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Tests.Support;
 
-internal sealed class StubParser(ParsePacket parse) : IPacketParser
+internal sealed class StubParser(ParsePacket parse) : IFormatParser
 {
     public ushort PacketFormat => 2026;
 

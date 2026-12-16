@@ -1,44 +1,33 @@
-using BoxBox.Domain;
+using System.Collections.Frozen;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Formats.Format2026;
 
-internal sealed class Format2026Parser : IPacketParser
+internal sealed class Format2026Parser : IFormatParser
 {
-    public const ushort Format = 2026;
+    private static readonly FrozenDictionary<PacketId, IPacketParser> s_parsersById =
+        new IPacketParser[] { new LapDataParser(), new ParticipantsParser() }.ToFrozenDictionary(parser => parser.PacketId);
 
-    public ushort PacketFormat => Format;
+    public ushort PacketFormat => 2026;
 
     public int HeaderSizeBytes => PacketHeader.SizeBytes;
 
     public SessionUpdate? Parse(ReadOnlySpan<byte> packet, ReportReadFailure report)
     {
         PacketHeader header = PacketHeader.Read(packet);
-        PacketId packetId = (PacketId)header.PacketId;
 
-        int? expectedSizeBytes = packetId switch
-        {
-            PacketId.LapData => PacketLapData.SizeBytes,
-            PacketId.Participants => PacketParticipantsData.SizeBytes,
-            _ => null,
-        };
-
-        if (expectedSizeBytes is null)
+        if (!s_parsersById.TryGetValue((PacketId)header.PacketId, out IPacketParser? parser))
         {
             return null;
         }
 
-        if (packet.Length != expectedSizeBytes)
+        if (packet.Length != parser.SizeBytes)
         {
-            report(new(ReadFailure.WrongSize) { PacketFormat = Format, PacketId = header.PacketId, PacketSizeBytes = packet.Length });
+            report(new(ReadFailure.WrongSize) { PacketFormat = PacketFormat, PacketId = header.PacketId, PacketSizeBytes = packet.Length });
             return null;
         }
 
-        return packetId switch
-        {
-            PacketId.LapData => LapDataParser.Parse(packet, report),
-            PacketId.Participants => ParticipantsParser.Parse(packet, report),
-            _ => null,
-        };
+        return parser.Parse(packet, report);
     }
 }

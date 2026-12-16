@@ -1,4 +1,4 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry;
 
 namespace BoxBox.Live;

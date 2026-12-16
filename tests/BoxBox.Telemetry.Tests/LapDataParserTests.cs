@@ -1,4 +1,5 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Models;
+using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Formats.Format2026;
 using BoxBox.Telemetry.Testing;
 using Xunit;
@@ -251,7 +252,7 @@ public sealed class LapDataParserTests
     {
         ReadFailedEventArgs failure = Assert.Single(_failures);
         Assert.Equal(ReadFailure.UnknownValue, failure.Failure);
-        Assert.Equal((ushort)2026, failure.PacketFormat);
+        Assert.Null(failure.PacketFormat);
         Assert.Equal(SpecPacketBuilder.LapDataPacketId, failure.PacketId);
         Assert.Equal(carIndex, failure.CarIndex);
         Assert.Equal(fieldName, failure.FieldName);

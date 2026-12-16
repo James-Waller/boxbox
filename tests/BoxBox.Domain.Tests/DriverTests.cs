@@ -1,3 +1,4 @@
+using BoxBox.Domain.Models;
 using Xunit;
 
 namespace BoxBox.Domain.Tests;

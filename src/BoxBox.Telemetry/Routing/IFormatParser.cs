@@ -1,8 +1,8 @@
-using BoxBox.Domain;
+using BoxBox.Domain.Updates;
 
 namespace BoxBox.Telemetry.Routing;
 
-internal interface IPacketParser
+internal interface IFormatParser
 {
     ushort PacketFormat { get; }
 

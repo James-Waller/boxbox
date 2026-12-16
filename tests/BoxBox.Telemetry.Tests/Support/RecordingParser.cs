@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using BoxBox.Domain;
 using BoxBox.Telemetry.Formats.Format2026;
 using BoxBox.Telemetry.Routing;
 
@@ -20,10 +21,11 @@ internal sealed class RecordingParser(ushort packetFormat = 2026) : IPacketParse
 
     public void Release() => _gate.Set();
 
-    public void Parse(ReadOnlySpan<byte> packet)
+    public SessionUpdate? Parse(ReadOnlySpan<byte> packet, ReportReadFailure report)
     {
         _packets.Enqueue(packet.ToArray());
         _gate.Wait();
+        return new RecordedUpdate(_packets.Count);
     }
 
     public void Dispose()

@@ -3,9 +3,11 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace BoxBox.Live;
 
-internal sealed class TelemetryHealthCheck(TelemetryListener listener) : IHealthCheck
+internal sealed class TelemetryHealthCheck(TelemetryListener listener, LiveLoopService liveLoop) : IHealthCheck
 {
-    public static HealthCheckResult Evaluate(TelemetryListenerState state, int port, TelemetryCounts counts)
+    private const string ApplyFailed = nameof(ApplyFailed);
+
+    public static HealthCheckResult Evaluate(TelemetryListenerState state, int port, TelemetryCounts counts, long applyFailedCount)
     {
         Dictionary<string, object> data = new()
         {
@@ -14,6 +16,10 @@ internal sealed class TelemetryHealthCheck(TelemetryListener listener) : IHealth
             [nameof(TelemetryCounts.Parsed)] = counts.Parsed,
             [nameof(TelemetryCounts.UnsupportedFormat)] = counts.UnsupportedFormat,
             [nameof(TelemetryCounts.TooShort)] = counts.TooShort,
+            [nameof(TelemetryCounts.WrongSize)] = counts.WrongSize,
+            [nameof(TelemetryCounts.UnknownValue)] = counts.UnknownValue,
+            [nameof(TelemetryCounts.ParserError)] = counts.ParserError,
+            [ApplyFailed] = applyFailedCount,
         };
 
         return state switch
@@ -26,5 +32,5 @@ internal sealed class TelemetryHealthCheck(TelemetryListener listener) : IHealth
     }
 
     public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Evaluate(listener.State, listener.Port, listener.Counts));
+        Task.FromResult(Evaluate(listener.State, listener.Port, listener.Counts, liveLoop.ApplyFailedCount));
 }

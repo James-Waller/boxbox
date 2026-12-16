@@ -3,10 +3,14 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
+using BoxBox.Domain;
+using BoxBox.Live;
 using BoxBox.Telemetry;
+using BoxBox.Telemetry.Testing;
 using BoxBox.Tests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace BoxBox.Tests;
@@ -18,6 +22,8 @@ public sealed class LiveLoopTests
     private const ushort UnsupportedPacketFormat = 2025;
 
     private const int SupportedFormatHeaderSizeBytes = 29;
+
+    private const ulong LiveSessionUid = 0x0123_4567_89AB_CDEF;
 
     private static readonly TimeSpan s_patience = TimeSpan.FromSeconds(10);
 
@@ -85,6 +91,118 @@ public sealed class LiveLoopTests
         Assert.Equal(2, data.GetProperty("parsed").GetInt64());
         Assert.Equal(1, data.GetProperty("unsupportedFormat").GetInt64());
         Assert.Equal(1, data.GetProperty("tooShort").GetInt64());
+        Assert.Equal(0, data.GetProperty("wrongSize").GetInt64());
+        Assert.Equal(0, data.GetProperty("unknownValue").GetInt64());
+        Assert.Equal(0, data.GetProperty("parserError").GetInt64());
+        Assert.Equal(0, data.GetProperty("applyFailed").GetInt64());
+    }
+
+    [Fact]
+    public async Task LapDataAndParticipantsFromTheSpecReachTheSessionStoreAsync()
+    {
+        using IsolatedAppFactory factory = new();
+        TelemetryListener listener = await StartListeningAsync(factory);
+        SessionStore store = factory.Services.GetRequiredService<SessionStore>();
+        HeaderFields header = new() { SessionUid = LiveSessionUid };
+
+        Send(listener, SpecPacketBuilder.BuildLapData(header, [new() { CarPosition = 2, CurrentLapNum = 5 }, new() { CarPosition = 1, CurrentLapNum = 6 }]));
+        await WaitUntilAsync(() => store.Current?.Cars.Length > 0);
+        Send(listener, SpecPacketBuilder.BuildParticipants(header, numActiveCars: 2, [new() { Name = "Alex Testdriver", TeamId = 3 }, new() { Name = "Sam Placeholder", TeamId = 8 }]));
+        await WaitUntilAsync(() => store.Current?.Cars[1].Driver is not null);
+
+        Session session = store.Current!;
+        Assert.Equal(LiveSessionUid, session.SessionId);
+        Assert.Equal(24, session.Cars.Length);
+        Assert.Equal((2, 5, "Alex Testdriver", "Williams"), (session.Cars[0].Position, session.Cars[0].CurrentLap?.Number, session.Cars[0].Driver?.Name, session.Cars[0].Driver?.TeamName));
+        Assert.Equal((1, 6, "Sam Placeholder", "McLaren"), (session.Cars[1].Position, session.Cars[1].CurrentLap?.Number, session.Cars[1].Driver?.Name, session.Cars[1].Driver?.TeamName));
+        Assert.All(session.Cars.Skip(2), car => Assert.Equal(new Car(car.CarIndex), car));
+    }
+
+    [Fact]
+    public async Task ReadFailuresAreCountedInHealthAndTheLiveLoopCarriesOnAsync()
+    {
+        using IsolatedAppFactory factory = new();
+        TelemetryListener listener = await StartListeningAsync(factory);
+        SessionStore store = factory.Services.GetRequiredService<SessionStore>();
+        HeaderFields header = new() { SessionUid = LiveSessionUid };
+        byte[] wrongSize = SpecPacketBuilder.BuildLapData(header, [new()]);
+        Array.Resize(ref wrongSize, wrongSize.Length - 1);
+
+        Send(listener, wrongSize);
+        Send(listener, SpecPacketBuilder.BuildLapData(header, [new() { PitStatus = 9, CarPosition = 7 }]));
+        await WaitUntilAsync(() => store.Current?.Cars[0].Position == 7);
+        using HttpClient client = factory.CreateClient();
+
+        JsonElement health = await HealthEndpoint.GetAsync(client);
+
+        JsonElement data = HealthEndpoint.GetTelemetryCheck(health).GetProperty("data");
+        Assert.Equal(1, data.GetProperty("wrongSize").GetInt64());
+        Assert.Equal(1, data.GetProperty("unknownValue").GetInt64());
+        Assert.Equal(1, data.GetProperty("parsed").GetInt64());
+        Assert.Null(store.Current!.Cars[0].PitStatus);
+    }
+
+    [Fact]
+    public async Task ApplyFailureIsCountedAndTheLiveLoopCarriesOnAsync()
+    {
+        using RecordingLoggerProvider logs = new();
+        SessionStore store = new();
+        LiveLoopService liveLoop = new(
+            new TelemetryListener(new TelemetryListenerOptions()),
+            store,
+            new FailureLog(logs.CreateLogger<FailureLog>()),
+            logs.CreateLogger<LiveLoopService>());
+        Driver driver = new("Alex Testdriver", null, null, null, IsAiControlled: false, IsTelemetryVisible: true);
+
+        await liveLoop.ApplyUpdatesAsync(YieldEachAsync(new UnknownUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
+
+        Assert.Equal(1, liveLoop.ApplyFailedCount);
+        Assert.Same(driver, store.Current?.Cars[0].Driver);
+        LogEntry entry = Assert.Single(logs.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains(nameof(UnknownUpdate), entry.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PlayerNamesNeverReachTheLogAsync()
+    {
+        const string Name = "Alex Testdriver";
+        using LoggingAppFactory factory = new();
+        TelemetryListener listener = await StartListeningAsync(factory);
+        SessionStore store = factory.Services.GetRequiredService<SessionStore>();
+        HeaderFields header = new() { SessionUid = LiveSessionUid };
+        byte[] wrongSize = SpecPacketBuilder.BuildParticipants(header, numActiveCars: 1, [new() { Name = Name }]);
+        Array.Resize(ref wrongSize, wrongSize.Length - 1);
+
+        Send(listener, wrongSize);
+        Send(listener, SpecPacketBuilder.BuildParticipants(header, numActiveCars: 30, [new() { Name = Name }]));
+        Send(listener, SpecPacketBuilder.BuildLapData(header, [new() { ResultStatus = 9 }]));
+        await WaitUntilAsync(() => store.Current?.Cars[0] is { Driver: not null, CurrentLap: not null });
+
+        Assert.Contains(factory.Logs.Entries, entry => entry.Category == typeof(FailureLog).FullName);
+        Assert.DoesNotContain(factory.Logs.Entries, entry => $"{entry.Message} {entry.Exception}".Contains(Name, StringComparison.Ordinal));
+    }
+
+    private static async Task<TelemetryListener> StartListeningAsync(IsolatedAppFactory factory)
+    {
+        TelemetryListener listener = factory.Services.GetRequiredService<TelemetryListener>();
+        await WaitUntilAsync(() => listener.State == TelemetryListenerState.Listening);
+        return listener;
+    }
+
+    private static void Send(TelemetryListener listener, byte[] packet)
+    {
+        using Socket sender = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        sender.SendTo(packet, new IPEndPoint(IPAddress.Loopback, listener.Port));
+    }
+
+    private static async IAsyncEnumerable<SessionUpdate> YieldEachAsync(params SessionUpdate[] updates)
+    {
+        foreach (SessionUpdate update in updates)
+        {
+            await Task.Yield();
+            yield return update;
+        }
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)
@@ -95,6 +213,29 @@ public sealed class LiveLoopTests
         {
             Assert.True(DateTime.UtcNow < giveUpAt, $"Condition not met within {s_patience}");
             await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.Current.CancellationToken);
+        }
+    }
+
+    private sealed record UnknownUpdate(ulong SessionId) : SessionUpdate(SessionId);
+
+    private sealed class LoggingAppFactory : IsolatedAppFactory
+    {
+        public RecordingLoggerProvider Logs { get; } = new();
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureLogging(logging => logging.AddProvider(Logs).SetMinimumLevel(LogLevel.Trace));
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+
+            if (disposing)
+            {
+                Logs.Dispose();
+            }
         }
     }
 

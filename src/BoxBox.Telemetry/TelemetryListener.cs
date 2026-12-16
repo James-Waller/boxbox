@@ -1,5 +1,7 @@
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using BoxBox.Domain;
 using BoxBox.Telemetry.Counting;
 using BoxBox.Telemetry.Formats;
 using BoxBox.Telemetry.Receiving;
@@ -54,7 +56,7 @@ public sealed class TelemetryListener
 
         _endpoint = new IPEndPoint(options.ListenOnNetwork ? IPAddress.Any : IPAddress.Loopback, options.Port);
         _port = options.Port;
-        _router = new PacketRouter(parsers, _counters);
+        _router = new PacketRouter(parsers, _counters, RaiseReadFailed);
         _retryInterval = retryInterval;
         _receive = receive;
         _backlog = Channel.CreateBounded<ReceivedPacket>(
@@ -69,13 +71,15 @@ public sealed class TelemetryListener
 
     public event EventHandler<TelemetryListenerStateChangedEventArgs>? StateChanged;
 
+    public event EventHandler<ReadFailedEventArgs>? ReadFailed;
+
     public TelemetryListenerState State => (TelemetryListenerState)_state;
 
     public int Port => _port;
 
     public TelemetryCounts Counts => _counters.TakeSnapshot();
 
-    public async Task RunAsync(CancellationToken cancellationToken)
+    public async IAsyncEnumerable<SessionUpdate> ReadUpdatesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (!BitConverter.IsLittleEndian)
         {
@@ -87,19 +91,36 @@ public sealed class TelemetryListener
             using UdpReceiveLoop receiveLoop = new(_endpoint, _backlog.Writer, _counters, _retryInterval, _receive, Report);
             receiveLoop.Start();
 
-            await foreach (ReceivedPacket packet in _backlog.Reader.ReadAllAsync(cancellationToken))
+            while (await TryWaitForPacketsAsync(cancellationToken))
             {
-                _router.Route(packet.Data.Span);
+                while (!cancellationToken.IsCancellationRequested && _backlog.Reader.TryRead(out ReceivedPacket packet))
+                {
+                    if (_router.Route(packet.Data.Span) is SessionUpdate update)
+                    {
+                        yield return update;
+                    }
+                }
             }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
         }
         finally
         {
             ChangeState(TelemetryListenerState.Stopped, error: null);
         }
     }
+
+    private async ValueTask<bool> TryWaitForPacketsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _backlog.Reader.WaitToReadAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    private void RaiseReadFailed(ReadFailedEventArgs failure) => ReadFailed?.Invoke(this, failure);
 
     private void Report(TelemetryListenerState state, int port, Exception? error)
     {

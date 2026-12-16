@@ -1,3 +1,5 @@
+using BoxBox.Domain;
+
 namespace BoxBox.Telemetry.Routing;
 
 internal interface IPacketParser
@@ -6,5 +8,5 @@ internal interface IPacketParser
 
     int HeaderSizeBytes { get; }
 
-    void Parse(ReadOnlySpan<byte> packet);
+    SessionUpdate? Parse(ReadOnlySpan<byte> packet, ReportReadFailure report);
 }

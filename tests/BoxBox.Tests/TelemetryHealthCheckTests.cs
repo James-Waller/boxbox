@@ -15,7 +15,7 @@ public sealed class TelemetryHealthCheckTests
     [InlineData(TelemetryListenerState.Reopening)]
     public void ListenerThatCantHearTheGameIsDegraded(TelemetryListenerState state)
     {
-        HealthCheckResult result = TelemetryHealthCheck.Evaluate(state, Port, default);
+        HealthCheckResult result = TelemetryHealthCheck.Evaluate(state, Port, default, applyFailedCount: 0);
 
         Assert.Equal(HealthStatus.Degraded, result.Status);
         Assert.Contains(Port.ToString(CultureInfo.InvariantCulture), result.Description, StringComparison.Ordinal);
@@ -27,7 +27,7 @@ public sealed class TelemetryHealthCheckTests
     [InlineData(TelemetryListenerState.Stopped)]
     public void ListenerThatIsNotFailingIsHealthy(TelemetryListenerState state)
     {
-        HealthCheckResult result = TelemetryHealthCheck.Evaluate(state, Port, default);
+        HealthCheckResult result = TelemetryHealthCheck.Evaluate(state, Port, default, applyFailedCount: 0);
 
         Assert.Equal(HealthStatus.Healthy, result.Status);
     }
@@ -35,14 +35,18 @@ public sealed class TelemetryHealthCheckTests
     [Fact]
     public void CountsAreReportedWithTheResult()
     {
-        TelemetryCounts counts = new(Received: 5, Dropped: 1, Parsed: 3, UnsupportedFormat: 1, TooShort: 0);
+        TelemetryCounts counts = new(Received: 9, Dropped: 1, Parsed: 3, UnsupportedFormat: 1, TooShort: 0, WrongSize: 2, UnknownValue: 4, ParserError: 1);
 
-        HealthCheckResult result = TelemetryHealthCheck.Evaluate(TelemetryListenerState.Listening, Port, counts);
+        HealthCheckResult result = TelemetryHealthCheck.Evaluate(TelemetryListenerState.Listening, Port, counts, applyFailedCount: 6);
 
-        Assert.Equal(5L, result.Data[nameof(TelemetryCounts.Received)]);
+        Assert.Equal(9L, result.Data[nameof(TelemetryCounts.Received)]);
         Assert.Equal(1L, result.Data[nameof(TelemetryCounts.Dropped)]);
         Assert.Equal(3L, result.Data[nameof(TelemetryCounts.Parsed)]);
         Assert.Equal(1L, result.Data[nameof(TelemetryCounts.UnsupportedFormat)]);
         Assert.Equal(0L, result.Data[nameof(TelemetryCounts.TooShort)]);
+        Assert.Equal(2L, result.Data[nameof(TelemetryCounts.WrongSize)]);
+        Assert.Equal(4L, result.Data[nameof(TelemetryCounts.UnknownValue)]);
+        Assert.Equal(1L, result.Data[nameof(TelemetryCounts.ParserError)]);
+        Assert.Equal(6L, result.Data["ApplyFailed"]);
     }
 }

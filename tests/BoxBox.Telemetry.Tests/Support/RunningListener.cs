@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
+using BoxBox.Domain;
 
 namespace BoxBox.Telemetry.Tests.Support;
 
@@ -10,6 +11,8 @@ internal sealed class RunningListener : IAsyncDisposable
 
     private readonly ConcurrentQueue<TelemetryListenerStateChangedEventArgs> _stateChanges = new();
 
+    private readonly ConcurrentQueue<SessionUpdate> _updates = new();
+
     private readonly Socket _sender = Network.CreateSender();
 
     private RunningListener(TelemetryListener listener, RecordingParser parser, ReceiveFaults faults)
@@ -18,7 +21,7 @@ internal sealed class RunningListener : IAsyncDisposable
         Parser = parser;
         Faults = faults;
         Listener.StateChanged += (_, change) => _stateChanges.Enqueue(change);
-        Completion = Listener.RunAsync(_stopSource.Token);
+        Completion = ReadUpdatesAsync();
     }
 
     public TelemetryListener Listener { get; }
@@ -28,6 +31,8 @@ internal sealed class RunningListener : IAsyncDisposable
     public ReceiveFaults Faults { get; }
 
     public Task Completion { get; }
+
+    public IReadOnlyList<SessionUpdate> Updates => [.. _updates];
 
     public IReadOnlyList<TelemetryListenerState> StateChanges => [.. _stateChanges.Select(change => change.State)];
 
@@ -57,6 +62,14 @@ internal sealed class RunningListener : IAsyncDisposable
         RunningListener running = Start(listenOnNetwork, backlogCapacity: backlogCapacity);
         await Wait.UntilAsync(() => running.Listener.State == TelemetryListenerState.Listening);
         return running;
+    }
+
+    private async Task ReadUpdatesAsync()
+    {
+        await foreach (SessionUpdate update in Listener.ReadUpdatesAsync(_stopSource.Token))
+        {
+            _updates.Enqueue(update);
+        }
     }
 
     public void SendTo(IPAddress address, byte[] packet) =>

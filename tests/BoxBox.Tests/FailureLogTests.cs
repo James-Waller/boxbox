@@ -39,6 +39,17 @@ public sealed class FailureLogTests : IDisposable
     }
 
     [Fact]
+    public void EachPacketTypeHasItsOwnFirstWarning()
+    {
+        _failureLog.LogReadFailure(new(ReadFailure.WrongSize) { PacketId = 2 }, sessionId: 1);
+        _failureLog.LogReadFailure(new(ReadFailure.WrongSize) { PacketId = 4 }, sessionId: 1);
+        _failureLog.LogReadFailure(new(ReadFailure.WrongSize) { PacketId = 2 }, sessionId: 1);
+        _failureLog.LogReadFailure(new(ReadFailure.WrongSize) { PacketId = 4 }, sessionId: 1);
+
+        Assert.Equal([LogLevel.Warning, LogLevel.Warning, LogLevel.Debug, LogLevel.Debug], Levels());
+    }
+
+    [Fact]
     public void EachUnknownFieldHasItsOwnFirstWarning()
     {
         _failureLog.LogReadFailure(UnknownValue("m_pitStatus", "9"), sessionId: 1);

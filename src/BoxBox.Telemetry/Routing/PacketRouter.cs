@@ -12,16 +12,11 @@ internal sealed class PacketRouter
 
     private readonly ReportReadFailure _report;
 
-    private readonly ReportReadFailure _reportDuringParse;
-
-    private bool _isPacketLost;
-
     public PacketRouter(IEnumerable<IPacketParser> parsers, PacketCounters counters, ReportReadFailure report)
     {
         _parsersByFormat = parsers.ToDictionary(parser => parser.PacketFormat);
         _counters = counters;
         _report = report;
-        _reportDuringParse = ReportDuringParse;
     }
 
     public SessionUpdate? Route(ReadOnlySpan<byte> packet)
@@ -46,12 +41,11 @@ internal sealed class PacketRouter
             return null;
         }
 
-        _isPacketLost = false;
         SessionUpdate? update;
 
         try
         {
-            update = parser.Parse(packet, _reportDuringParse);
+            update = parser.Parse(packet, Fail);
         }
         catch (Exception exception)
         {
@@ -59,19 +53,12 @@ internal sealed class PacketRouter
             return null;
         }
 
-        if (_isPacketLost)
+        if (update is not null)
         {
-            return null;
+            _counters.IncrementParsedCount();
         }
 
-        _counters.IncrementParsedCount();
         return update;
-    }
-
-    private void ReportDuringParse(ReadFailedEventArgs failure)
-    {
-        _isPacketLost |= failure.Failure != ReadFailure.UnknownValue;
-        Fail(failure);
     }
 
     private void Fail(ReadFailedEventArgs failure)

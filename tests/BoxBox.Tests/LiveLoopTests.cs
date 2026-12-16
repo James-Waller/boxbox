@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
@@ -17,12 +16,6 @@ namespace BoxBox.Tests;
 
 public sealed class LiveLoopTests
 {
-    private const ushort SupportedPacketFormat = 2026;
-
-    private const ushort UnsupportedPacketFormat = 2025;
-
-    private const int SupportedFormatHeaderSizeBytes = 29;
-
     private const ulong LiveSessionUid = 0x0123_4567_89AB_CDEF;
 
     private static readonly TimeSpan s_patience = TimeSpan.FromSeconds(10);
@@ -33,8 +26,7 @@ public sealed class LiveLoopTests
         using IsolatedAppFactory factory = new();
         TelemetryListener listener = factory.Services.GetRequiredService<TelemetryListener>();
         await WaitUntilAsync(() => listener.State == TelemetryListenerState.Listening);
-        byte[] packet = new byte[SupportedFormatHeaderSizeBytes];
-        BinaryPrimitives.WriteUInt16LittleEndian(packet, SupportedPacketFormat);
+        byte[] packet = SpecPacketBuilder.BuildLapData(new(), [new()]);
 
         using Socket sender = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         sender.SendTo(packet, new IPEndPoint(IPAddress.Loopback, listener.Port));
@@ -67,26 +59,26 @@ public sealed class LiveLoopTests
         using IsolatedAppFactory factory = new();
         TelemetryListener listener = factory.Services.GetRequiredService<TelemetryListener>();
         await WaitUntilAsync(() => listener.State == TelemetryListenerState.Listening);
-        byte[] supported = new byte[SupportedFormatHeaderSizeBytes];
-        BinaryPrimitives.WriteUInt16LittleEndian(supported, SupportedPacketFormat);
-        byte[] unsupported = new byte[SupportedFormatHeaderSizeBytes];
-        BinaryPrimitives.WriteUInt16LittleEndian(unsupported, UnsupportedPacketFormat);
+        byte[] supported = SpecPacketBuilder.BuildLapData(new(), [new()]);
+        byte[] notReadYet = SpecPacketBuilder.BuildHeader(new() { PacketId = 0 });
+        byte[] unsupported = SpecPacketBuilder.BuildHeader(new() { PacketFormat = 2025 });
         byte[] tooShort = [0x01];
 
         using Socket sender = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         IPEndPoint telemetryPort = new(IPAddress.Loopback, listener.Port);
         sender.SendTo(supported, telemetryPort);
         sender.SendTo(supported, telemetryPort);
+        sender.SendTo(notReadYet, telemetryPort);
         sender.SendTo(unsupported, telemetryPort);
         sender.SendTo(tooShort, telemetryPort);
-        await WaitUntilAsync(() => listener.Counts.Received == 4 && listener.Counts.TooShort == 1);
+        await WaitUntilAsync(() => listener.Counts.Received == 5 && listener.Counts.TooShort == 1);
         using HttpClient client = factory.CreateClient();
 
         JsonElement health = await HealthEndpoint.GetAsync(client);
 
         JsonElement data = HealthEndpoint.GetTelemetryCheck(health).GetProperty("data");
         Assert.Equal("Healthy", health.GetProperty("status").GetString());
-        Assert.Equal(4, data.GetProperty("received").GetInt64());
+        Assert.Equal(5, data.GetProperty("received").GetInt64());
         Assert.Equal(0, data.GetProperty("dropped").GetInt64());
         Assert.Equal(2, data.GetProperty("parsed").GetInt64());
         Assert.Equal(1, data.GetProperty("unsupportedFormat").GetInt64());

@@ -43,12 +43,12 @@ internal static class LapDataParser
             CurrentLap: new CurrentLap(
                 Number: car.CurrentLapNum,
                 DistanceM: ToDistanceM(car.LapDistance, carIndex, report),
-                TimeMs: checked((int)car.CurrentLapTimeInMs),
+                TimeMs: ToTimeMs(car.CurrentLapTimeInMs, "m_currentLapTimeInMS", carIndex, report),
                 IsValid: car.CurrentLapInvalid == 0),
             Timing: new Timing(
                 GapToCarAheadMs: NullIfZero(CombineSplitTimeMs(car.DeltaToCarInFrontMsPart, car.DeltaToCarInFrontMinutesPart)),
                 GapToLeaderMs: NullIfZero(CombineSplitTimeMs(car.DeltaToRaceLeaderMsPart, car.DeltaToRaceLeaderMinutesPart)),
-                LastLapTimeMs: NullIfZero(checked((int)car.LastLapTimeInMs))),
+                LastLapTimeMs: car.LastLapTimeInMs == 0 ? null : ToTimeMs(car.LastLapTimeInMs, "m_lastLapTimeInMS", carIndex, report)),
             Penalties: new Penalties(
                 TimePenaltyMs: car.Penalties * MillisecondsPerSecond,
                 UnservedDriveThroughCount: car.NumUnservedDriveThroughPens,
@@ -81,6 +81,17 @@ internal static class LapDataParser
             7 => ResultStatus.Retired,
             _ => ReportUnknownValue<ResultStatus>("m_resultStatus", value, carIndex, report),
         };
+
+    private static int? ToTimeMs(uint value, string fieldName, int carIndex, ReportReadFailure report)
+    {
+        if (value <= int.MaxValue)
+        {
+            return (int)value;
+        }
+
+        report(UnknownValue(fieldName, value.ToString(CultureInfo.InvariantCulture), carIndex));
+        return null;
+    }
 
     private static float? ToDistanceM(float value, int carIndex, ReportReadFailure report)
     {

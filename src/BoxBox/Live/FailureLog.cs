@@ -13,7 +13,7 @@ internal sealed partial class FailureLog(ILogger<FailureLog> logger)
     {
         ArgumentNullException.ThrowIfNull(failure);
 
-        LogLevel level = TryRecordFirst(new FailureKind.Read(failure.Failure, failure.FieldName), sessionId)
+        LogLevel level = TryRecordFirst(new FailureKind.Read(failure.Failure, failure.PacketId, failure.FieldName), sessionId)
             ? LogLevel.Warning
             : LogLevel.Debug;
 
@@ -78,7 +78,7 @@ internal sealed partial class FailureLog(ILogger<FailureLog> logger)
 
     private abstract record FailureKind
     {
-        internal sealed record Read(ReadFailure Failure, string? FieldName) : FailureKind;
+        internal sealed record Read(ReadFailure Failure, byte? PacketId, string? FieldName) : FailureKind;
 
         internal sealed record Apply : FailureKind;
     }

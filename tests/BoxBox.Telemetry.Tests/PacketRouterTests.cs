@@ -71,9 +71,22 @@ public sealed class PacketRouterTests
     {
         PacketRouter router = CreateRouter(PacketFormats.CreateSupportedParsers());
 
-        router.Route(SpecPacketBuilder.BuildHeader(new() { PacketFormat = 2026 }));
+        SessionUpdate? update = router.Route(SpecPacketBuilder.BuildLapData(new() { PacketFormat = 2026 }, [new()]));
 
+        Assert.IsType<RunningOrderUpdate>(update);
         Assert.Equal(1, _counters.TakeSnapshot().Parsed);
+    }
+
+    [Fact]
+    public void PacketTypeBoxBoxDoesNotReadYetIsNotCountedAsParsed()
+    {
+        PacketRouter router = CreateRouter(PacketFormats.CreateSupportedParsers());
+
+        SessionUpdate? update = router.Route(SpecPacketBuilder.BuildHeader(new() { PacketFormat = 2026, PacketId = 0 }));
+
+        Assert.Null(update);
+        Assert.Equal(CountsWith(), _counters.TakeSnapshot());
+        Assert.Empty(_failures);
     }
 
     [Fact]
@@ -98,7 +111,7 @@ public sealed class PacketRouterTests
     }
 
     [Fact]
-    public void WrongSizeReportedByParserLosesThePacket()
+    public void WrongSizeReportedByParserLosesThePacketAndIsNotCountedAsParsed()
     {
         StubParser parser = new(report =>
         {

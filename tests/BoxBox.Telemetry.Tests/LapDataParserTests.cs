@@ -184,6 +184,40 @@ public sealed class LapDataParserTests
         AssertUnknownValueReported("m_lapDistance", reported, carIndex: 0);
     }
 
+    [Fact]
+    public void CurrentLapTimeTooLongForTheModelIsNullAndReportedWhileTheRestOfThePacketIsKept()
+    {
+        RunningOrderUpdate update = Parse(new LapDataFields(), new LapDataFields { CurrentLapTimeInMs = uint.MaxValue, LastLapTimeInMs = 91_234 });
+
+        Assert.Equal(0, update.Entries[0]!.CurrentLap.TimeMs);
+        RunningOrderEntry entry = Assert.IsType<RunningOrderEntry>(update.Entries[1]);
+        Assert.Null(entry.CurrentLap.TimeMs);
+        Assert.Equal(91_234, entry.Timing.LastLapTimeMs);
+        AssertUnknownValueReported("m_currentLapTimeInMS", "4294967295", carIndex: 1);
+    }
+
+    [Fact]
+    public void LastLapTimeTooLongForTheModelIsNullAndReportedWhileTheRestOfThePacketIsKept()
+    {
+        RunningOrderUpdate update = Parse(new LapDataFields(), new LapDataFields { LastLapTimeInMs = (uint)int.MaxValue + 1, CurrentLapTimeInMs = 45_678 });
+
+        Assert.NotNull(update.Entries[0]);
+        RunningOrderEntry entry = Assert.IsType<RunningOrderEntry>(update.Entries[1]);
+        Assert.Null(entry.Timing.LastLapTimeMs);
+        Assert.Equal(45_678, entry.CurrentLap.TimeMs);
+        AssertUnknownValueReported("m_lastLapTimeInMS", "2147483648", carIndex: 1);
+    }
+
+    [Fact]
+    public void LongestTimeThatFitsIsKept()
+    {
+        RunningOrderUpdate update = Parse(new LapDataFields { CurrentLapTimeInMs = int.MaxValue, LastLapTimeInMs = int.MaxValue });
+
+        Assert.Equal(int.MaxValue, update.Entries[0]!.CurrentLap.TimeMs);
+        Assert.Equal(int.MaxValue, update.Entries[0]!.Timing.LastLapTimeMs);
+        Assert.Empty(_failures);
+    }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(1)]

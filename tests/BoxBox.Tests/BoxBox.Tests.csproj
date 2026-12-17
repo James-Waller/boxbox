@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BoxBox\BoxBox.csproj" />
+    <ProjectReference Include="..\BoxBox.Telemetry.Testing\BoxBox.Telemetry.Testing.csproj" />
   </ItemGroup>
 
 </Project>

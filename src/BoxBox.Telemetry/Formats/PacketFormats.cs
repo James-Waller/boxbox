@@ -5,5 +5,5 @@ namespace BoxBox.Telemetry.Formats;
 
 internal static class PacketFormats
 {
-    public static IPacketParser[] CreateSupportedParsers() => [new Format2026Parser()];
+    public static IFormatParser[] CreateSupportedParsers() => [new Format2026Parser()];
 }

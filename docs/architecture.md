@@ -41,7 +41,7 @@ The UDP listener, the parsers, the session store, the recorder, SQLite storage, 
 
 ## 📁 Projects
 
-The process is built from four projects. Only the `BoxBox` host and `BoxBox.Telemetry` exist so far: each of the others is created when its first code needs it, with a test project beside it, as `BoxBox.Tests` sits beside the host.
+The process is built from four projects. `BoxBox`, `BoxBox.Telemetry` and `BoxBox.Domain` exist so far: `BoxBox.Storage` is created when its first code needs it, with a test project beside it, as `BoxBox.Tests` sits beside the host.
 
 | Project | Holds | References |
 |---------|-------|------------|
@@ -127,7 +127,7 @@ A device that connects gets the current state first, so one that reconnects catc
 
 The order of importance is the game, then the live loop, then simulations, then Factory.
 
-- **The live loop** receives, parses, updates the session store and pushes to clients.
+- **The live loop** receives, parses, updates the session store and pushes to clients. It is the only writer of the live session: it builds a new immutable session for each update and swaps it in, so readers on other threads take the current one without a lock.
 - **Simulations** run on their own worker threads, capped in number by the simulation preset so they never take every core, at low priority. They never hold anything the live loop waits on.
 - **Factory** reads recordings in its own short-lived sessions on low-priority workers, below simulations. It shares only Telemetry's replay and parsers and the domain code with the live loop, never the live session. The work runs on the PC, whichever device is viewing Factory.
 - **Auto-pause**: when the live loop falls behind, measured by its own backlog of unprocessed packets, simulations and Factory pause until it catches up. Factory has no pause of its own, so it carries on during a race when the game runs on another device.

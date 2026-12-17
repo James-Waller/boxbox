@@ -11,7 +11,10 @@ export function NotFoundPage(): ReactElement {
         title="Page Not Found"
         summary="There's nothing at this address."
       />
-      <Link to={driving.path} className="text-sm underline underline-offset-4">
+      <Link
+        to={driving.path}
+        className="text-sm text-link underline underline-offset-4"
+      >
         Go to {driving.title}
       </Link>
     </div>

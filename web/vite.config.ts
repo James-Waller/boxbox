@@ -1,15 +1,17 @@
 import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, searchForWorkspaceRoot } from "vite"
 
 const kestrelDefaultUrl = "http://localhost:5000"
+const brandDirectory = resolve(import.meta.dirname, "../assets/brand")
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "./src"),
+      "@brand": brandDirectory,
     },
   },
   build: {
@@ -18,6 +20,10 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
+    // The client imports the logo from assets/brand, outside web/, which the dev server refuses to serve unless allowed.
+    fs: {
+      allow: [searchForWorkspaceRoot(import.meta.dirname), brandDirectory],
+    },
     proxy: {
       "/api": kestrelDefaultUrl,
       "/health": kestrelDefaultUrl,

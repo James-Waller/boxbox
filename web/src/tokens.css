@@ -16,7 +16,6 @@
   --neutral-950: oklch(0.165 0.008 255);
 
   --brand-ember: oklch(0.625 0.186 38.5);
-  --brand-cyan: oklch(0.602 0.107 220.1);
 
   --background: oklch(0.985 0.002 250);
   --foreground: oklch(0.165 0.008 255);
@@ -31,13 +30,12 @@
   --border: oklch(0.925 0.006 255);
   --input: oklch(0.925 0.006 255);
   --ring: oklch(0.537 0.096 220.1);
+  --link: oklch(0.537 0.096 220.1);
 
   --primary: oklch(0.57 0.174 37.4);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.537 0.096 220.1);
-  --secondary-foreground: oklch(1 0 0);
-  --tertiary: oklch(0.56 0.014 255);
-  --tertiary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.965 0.004 250);
+  --secondary-foreground: oklch(0.165 0.008 255);
 
   --success: oklch(0.52 0.14 152);
   --warning: oklch(0.58 0.13 70);
@@ -96,6 +94,7 @@
 
   --chart-grid: oklch(0.925 0.006 255);
   --chart-axis: oklch(0.56 0.014 255);
+  --chart-reference: oklch(0.56 0.014 255);
   --chart-car-1: oklch(0.592 0.171 254.8);
   --chart-car-2: oklch(0.55 0.18 143.7);
   --chart-car-3: oklch(0.732 0.144 355.6);
@@ -108,7 +107,6 @@
   color-scheme: dark;
 
   --brand-ember: oklch(0.729 0.173 40.3);
-  --brand-cyan: oklch(0.817 0.12 210.1);
 
   --background: oklch(0.165 0.008 255);
   --foreground: oklch(0.985 0.002 250);
@@ -123,13 +121,12 @@
   --border: oklch(0.29 0.011 255);
   --input: oklch(0.29 0.011 255);
   --ring: oklch(0.817 0.12 210.1);
+  --link: oklch(0.817 0.12 210.1);
 
   --primary: oklch(0.729 0.173 40.3);
   --primary-foreground: oklch(0.165 0.008 255);
-  --secondary: oklch(0.817 0.12 210.1);
-  --secondary-foreground: oklch(0.165 0.008 255);
-  --tertiary: oklch(0.87 0.008 255);
-  --tertiary-foreground: oklch(0.165 0.008 255);
+  --secondary: oklch(0.29 0.011 255);
+  --secondary-foreground: oklch(0.985 0.002 250);
 
   --success: oklch(0.76 0.16 152);
   --warning: oklch(0.84 0.15 85);
@@ -187,6 +184,8 @@
   --channel-ers-harvest: oklch(0.796 0.123 181.8);
 
   --chart-grid: oklch(0.29 0.011 255);
+  --chart-axis: oklch(0.71 0.012 255);
+  --chart-reference: oklch(0.87 0.008 255);
   --chart-car-1: oklch(0.636 0.168 253.6);
   --chart-car-2: oklch(0.647 0.209 143.8);
   --chart-car-3: oklch(0.641 0.192 358.4);

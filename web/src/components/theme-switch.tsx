@@ -13,7 +13,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { SidebarMenuButton } from "@/components/ui/sidebar"
+import { SidebarButton } from "@/components/sidebar-button"
 import { isTheme, themes, useTheme, type Theme } from "@/lib/theme"
 
 const themeLabels: Record<Theme, string> = {
@@ -35,7 +35,7 @@ export function ThemeSwitch(): ReactElement {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<SidebarMenuButton tooltip="Theme" />}
+        render={<SidebarButton tooltip="Theme" />}
         aria-label="Theme"
       >
         <CurrentIcon />

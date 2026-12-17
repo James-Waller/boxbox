@@ -1,6 +1,9 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using BoxBox.Domain.Updates;
+using BoxBox.Telemetry.Testing;
 using BoxBox.Telemetry.Tests.Support;
 using Xunit;
 
@@ -25,7 +28,9 @@ public sealed class TelemetryListenerTests
 
         await Wait.UntilAsync(() => running.Parser.Packets.Count == packets.Length);
         Assert.Equal(packets, running.Parser.Packets);
-        Assert.Equal(new TelemetryCounts(Received: 3, Dropped: 0, Parsed: 3, UnsupportedFormat: 0, TooShort: 0), running.Listener.Counts);
+        Assert.Equal(new TelemetryCounts(Received: 3, Dropped: 0, Parsed: 3, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0), running.Listener.Counts);
+        await Wait.UntilAsync(() => running.Updates.Count == packets.Length);
+        Assert.Equal<SessionUpdate>([new RecordedUpdate(1), new RecordedUpdate(2), new RecordedUpdate(3)], running.Updates);
     }
 
     [Fact]
@@ -159,7 +164,7 @@ public sealed class TelemetryListenerTests
 
         await Wait.UntilAsync(() => running.Listener.Counts.Received == schedule.Count);
         await Wait.UntilAsync(() => running.Parser.Packets.Count == 1);
-        Assert.Equal(new TelemetryCounts(Received: schedule.Count, Dropped: 0, Parsed: 0, UnsupportedFormat: 0, TooShort: 0), running.Listener.Counts);
+        Assert.Equal(new TelemetryCounts(Received: schedule.Count, Dropped: 0, Parsed: 0, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0), running.Listener.Counts);
 
         running.Parser.Release();
 
@@ -231,6 +236,20 @@ public sealed class TelemetryListenerTests
 
         Assert.True(running.Completion.IsCompletedSuccessfully);
         Assert.Equal(TelemetryListenerState.Stopped, running.Listener.State);
+    }
+
+    [Fact]
+    public async Task FailedReadIsRaisedAsReadFailedAsync()
+    {
+        await using RunningListener running = await RunningListener.StartListeningAsync();
+        ConcurrentQueue<ReadFailedEventArgs> failures = new();
+        running.Listener.ReadFailed += (_, failure) => failures.Enqueue(failure);
+
+        running.SendToLoopback(SpecPacketBuilder.BuildHeader(new() { PacketFormat = 2025 }));
+
+        await Wait.UntilAsync(() => !failures.IsEmpty);
+        Assert.Equal(ReadFailure.UnsupportedFormat, Assert.Single(failures).Failure);
+        Assert.Equal(1, running.Listener.Counts.UnsupportedFormat);
     }
 
     private static IPAddress RequireLanAddress()

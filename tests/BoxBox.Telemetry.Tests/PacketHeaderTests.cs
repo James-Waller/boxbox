@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using BoxBox.Telemetry.Formats.Format2026;
-using BoxBox.Telemetry.Tests.Support;
+using BoxBox.Telemetry.Testing;
 using Xunit;
 
 namespace BoxBox.Telemetry.Tests;

@@ -1,6 +1,6 @@
-namespace BoxBox.Telemetry.Tests.Support;
+namespace BoxBox.Telemetry.Testing;
 
-internal sealed record HeaderFields
+public sealed record HeaderFields
 {
     public ushort PacketFormat { get; init; } = 2026;
 

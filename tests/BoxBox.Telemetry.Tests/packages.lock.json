@@ -129,7 +129,16 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "boxbox.domain": {
+        "type": "Project"
+      },
       "boxbox.telemetry": {
+        "type": "Project",
+        "dependencies": {
+          "BoxBox.Domain": "[1.0.0, )"
+        }
+      },
+      "boxbox.telemetry.testing": {
         "type": "Project"
       }
     }

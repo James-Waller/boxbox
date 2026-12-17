@@ -1,3 +1,5 @@
+using BoxBox.Telemetry.Testing;
+
 namespace BoxBox.Telemetry.Tests.Support;
 
 internal static class GameTraffic

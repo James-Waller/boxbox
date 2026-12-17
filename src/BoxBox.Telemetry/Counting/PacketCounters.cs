@@ -12,15 +12,19 @@ internal sealed class PacketCounters
 
     private long _tooShortCount;
 
+    private long _wrongSizeCount;
+
+    private long _unknownValueCount;
+
+    private long _parserErrorCount;
+
     public void IncrementReceivedCount() => Interlocked.Increment(ref _receivedCount);
 
     public void IncrementDroppedCount() => Interlocked.Increment(ref _droppedCount);
 
     public void IncrementParsedCount() => Interlocked.Increment(ref _parsedCount);
 
-    public void IncrementUnsupportedFormatCount() => Interlocked.Increment(ref _unsupportedFormatCount);
-
-    public void IncrementTooShortCount() => Interlocked.Increment(ref _tooShortCount);
+    public void IncrementFailureCount(ReadFailure failure) => Interlocked.Increment(ref GetFailureCount(failure));
 
     public TelemetryCounts TakeSnapshot() =>
         new(
@@ -28,5 +32,27 @@ internal sealed class PacketCounters
             Interlocked.Read(ref _droppedCount),
             Interlocked.Read(ref _parsedCount),
             Interlocked.Read(ref _unsupportedFormatCount),
-            Interlocked.Read(ref _tooShortCount));
+            Interlocked.Read(ref _tooShortCount),
+            Interlocked.Read(ref _wrongSizeCount),
+            Interlocked.Read(ref _unknownValueCount),
+            Interlocked.Read(ref _parserErrorCount));
+
+    private ref long GetFailureCount(ReadFailure failure)
+    {
+        switch (failure)
+        {
+            case ReadFailure.TooShort:
+                return ref _tooShortCount;
+            case ReadFailure.UnsupportedFormat:
+                return ref _unsupportedFormatCount;
+            case ReadFailure.WrongSize:
+                return ref _wrongSizeCount;
+            case ReadFailure.UnknownValue:
+                return ref _unknownValueCount;
+            case ReadFailure.ParserError:
+                return ref _parserErrorCount;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(failure), failure, null);
+        }
+    }
 }

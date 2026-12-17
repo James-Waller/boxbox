@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using BoxBox.Telemetry.Formats.Format2026;
 using BoxBox.Telemetry.Testing;
 using Xunit;
@@ -13,7 +14,7 @@ public sealed class PacketLayoutTests
     public void LapDataSizesMatchSpec()
     {
         Assert.Equal(SpecPacketBuilder.LapDataSizeBytesFromSpecFieldTable, Unsafe.SizeOf<LapData>());
-        Assert.Equal(SpecPacketBuilder.LapDataPacketSizeBytesFromSpecPacketTable, PacketLapData.SizeBytes);
+        Assert.Equal(SpecPacketBuilder.LapDataPacketSizeBytesFromSpecPacketTable, Unsafe.SizeOf<PacketLapData>());
         Assert.Equal(SpecPacketBuilder.LapDataPacketSizeBytesFromSpecPacketTable, SpecPacketBuilder.BuildLapData(new(), []).Length);
     }
 
@@ -22,7 +23,7 @@ public sealed class PacketLayoutTests
     {
         Assert.Equal(SpecPacketBuilder.LiveryColourSizeBytesFromSpecFieldTable, Unsafe.SizeOf<LiveryColour>());
         Assert.Equal(SpecPacketBuilder.ParticipantDataSizeBytesFromSpecFieldTable, Unsafe.SizeOf<ParticipantData>());
-        Assert.Equal(SpecPacketBuilder.ParticipantsPacketSizeBytesFromSpecPacketTable, PacketParticipantsData.SizeBytes);
+        Assert.Equal(SpecPacketBuilder.ParticipantsPacketSizeBytesFromSpecPacketTable, Unsafe.SizeOf<PacketParticipantsData>());
         Assert.Equal(SpecPacketBuilder.ParticipantsPacketSizeBytesFromSpecPacketTable, SpecPacketBuilder.BuildParticipants(new(), 0, []).Length);
     }
 
@@ -67,7 +68,7 @@ public sealed class PacketLayoutTests
         };
         LapDataFields[] cars = [.. Enumerable.Repeat(new LapDataFields(), CarIndex), written];
 
-        PacketLapData packet = PacketLapData.Read(SpecPacketBuilder.BuildLapData(new() { SessionUid = 42 }, cars, timeTrialPbCarIdx: 0x2A, timeTrialRivalCarIdx: 0x2B));
+        PacketLapData packet = MemoryMarshal.Read<PacketLapData>(SpecPacketBuilder.BuildLapData(new() { SessionUid = 42 }, cars, timeTrialPbCarIdx: 0x2A, timeTrialRivalCarIdx: 0x2B));
         LapData read = packet.LapData[CarIndex];
 
         Assert.Equal(42UL, packet.Header.SessionUid);
@@ -130,7 +131,7 @@ public sealed class PacketLayoutTests
         };
         ParticipantFields[] participants = [.. Enumerable.Repeat(new ParticipantFields(), CarIndex), written];
 
-        PacketParticipantsData packet = PacketParticipantsData.Read(SpecPacketBuilder.BuildParticipants(new() { SessionUid = 42 }, numActiveCars: 0x1D, participants));
+        PacketParticipantsData packet = MemoryMarshal.Read<PacketParticipantsData>(SpecPacketBuilder.BuildParticipants(new() { SessionUid = 42 }, numActiveCars: 0x1D, participants));
         ParticipantData read = packet.Participants[CarIndex];
 
         Assert.Equal(42UL, packet.Header.SessionUid);

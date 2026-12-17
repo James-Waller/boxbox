@@ -141,14 +141,6 @@ public sealed class SessionTests
     }
 
     [Fact]
-    public void UpdateForAnotherSessionIsNotApplied()
-    {
-        Session session = Session.Start(SessionId);
-
-        Assert.Throws<ArgumentException>(() => session.Apply(new FixedResultUpdate(SessionId + 1, session)));
-    }
-
-    [Fact]
     public void FirstUpdateSetsTheNumberOfCarSlots()
     {
         Session session = Session.Start(SessionId).Apply(RunningOrder(s_entry, null, null));

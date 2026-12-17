@@ -6,7 +6,7 @@ using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Formats.Format2026;
 
-internal sealed class LapDataParser : IPacketParser
+internal sealed class LapDataParser : PacketParser<PacketLapData>
 {
     private const int MillisecondsPerSecond = 1_000;
 
@@ -16,14 +16,11 @@ internal sealed class LapDataParser : IPacketParser
 
     private const byte ResultStatusInactive = 1;
 
-    public PacketId PacketId => PacketId.LapData;
+    public override PacketId PacketId => PacketId.LapData;
 
-    public int SizeBytes => PacketLapData.SizeBytes;
-
-    public SessionUpdate Parse(ReadOnlySpan<byte> packet, ReportReadFailure report)
+    protected override SessionUpdate Parse(in PacketLapData packet, ReportReadFailure report)
     {
-        PacketLapData lapData = PacketLapData.Read(packet);
-        ReadOnlySpan<LapData> cars = lapData.LapData;
+        ReadOnlySpan<LapData> cars = packet.LapData;
         ImmutableArray<RunningOrderEntry?>.Builder entries = ImmutableArray.CreateBuilder<RunningOrderEntry?>(cars.Length);
 
         for (int carIndex = 0; carIndex < cars.Length; carIndex++)
@@ -31,7 +28,7 @@ internal sealed class LapDataParser : IPacketParser
             entries.Add(ToRunningOrderEntry(cars[carIndex], carIndex, report));
         }
 
-        return new RunningOrderUpdate(lapData.Header.SessionUid, entries.MoveToImmutable());
+        return new RunningOrderUpdate(packet.Header.SessionUid, entries.MoveToImmutable());
     }
 
     private static RunningOrderEntry? ToRunningOrderEntry(in LapData car, int carIndex, ReportReadFailure report)

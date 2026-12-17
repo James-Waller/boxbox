@@ -7,25 +7,22 @@ using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Formats.Format2026;
 
-internal sealed class ParticipantsParser : IPacketParser
+internal sealed class ParticipantsParser : PacketParser<PacketParticipantsData>
 {
-    public PacketId PacketId => PacketId.Participants;
+    public override PacketId PacketId => PacketId.Participants;
 
-    public int SizeBytes => PacketParticipantsData.SizeBytes;
-
-    public SessionUpdate Parse(ReadOnlySpan<byte> packet, ReportReadFailure report)
+    protected override SessionUpdate Parse(in PacketParticipantsData packet, ReportReadFailure report)
     {
-        PacketParticipantsData participants = PacketParticipantsData.Read(packet);
-        ReadOnlySpan<ParticipantData> cars = participants.Participants;
-        int activeCarCount = CountActiveCars(participants.NumActiveCars, cars.Length, report);
+        ReadOnlySpan<ParticipantData> cars = packet.Participants;
+        int activeCarCount = CountActiveCars(packet.NumActiveCars, cars.Length, report);
         ImmutableArray<Driver?>.Builder drivers = ImmutableArray.CreateBuilder<Driver?>(cars.Length);
 
         for (int carIndex = 0; carIndex < cars.Length; carIndex++)
         {
-            drivers.Add(carIndex < activeCarCount ? ToDriver(cars[carIndex], carIndex, participants.Header) : null);
+            drivers.Add(carIndex < activeCarCount ? ToDriver(cars[carIndex], carIndex, packet.Header) : null);
         }
 
-        return new DriversUpdate(participants.Header.SessionUid, drivers.MoveToImmutable());
+        return new DriversUpdate(packet.Header.SessionUid, drivers.MoveToImmutable());
     }
 
     private static int CountActiveCars(byte numActiveCars, int slotCount, ReportReadFailure report)

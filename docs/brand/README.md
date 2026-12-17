@@ -20,7 +20,7 @@ A good race engineer on the radio: concise, clever, a bit of banter, always on y
 
 | File | Use |
 |---|---|
-| [lockup.svg](../../assets/brand/lockup.svg) | The logo: "BoxBox" with the mark between the two calls, used in the app's sidebar, the README and the site |
+| [lockup.svg](../../assets/brand/lockup.svg) | The logo: the mark, then "BoxBox" as one word, used in the app's sidebar, the README and the site |
 | [mark.svg](../../assets/brand/mark.svg) | The mark on its own, with no background, for anywhere the mark appears without the name |
 | [icon.svg](../../assets/brand/icon.svg) | The app icon at 48 px and up: the mark on a square carbon tile, for the exe and installer icons |
 | [icon-small.svg](../../assets/brand/icon-small.svg) | The app icon at 16 and 32 px: the mark with bigger wheel cut-outs, a thicker, wider wing and less padding, so it still reads when tiny. For the favicon and small Windows icons |
@@ -37,9 +37,9 @@ The mark is two solid italic B's facing each other, slanted at 12°, the angle o
 
 ### Lockup
 
-The lockup is the one logo. It spells "BoxBox" in Saira Bold Italic at 112% width, converted to outlines, with the spacing between x and B adjusted by hand. The first "Box" is in the text colour and the second in Ember. The mark sits between the two calls, with its B's running from the cap height to the baseline. A race line runs under the name up to the mark from both sides, and the car's rear wing completes it, so the whole name reads as a strategy chart with your car in the stop.
+The lockup is the one logo: the mark, then the name. It spells "BoxBox" as one word in Saira Bold Italic at 112% width, converted to outlines. The first "Box" is in the text colour and the second in Ember. The mark sits to the left of the name, with its B's running from the cap height to the baseline, so they never read as extra letters. A race line underlines the name, and the car's rear wing sits under the mark, level with it.
 
-When the app's sidebar collapses, its edges close over the name from each side until only the mark is left, and expanding it brings the name back. On phones the sidebar never collapses, so it always shows the whole lockup.
+When the app's sidebar collapses, its edge cuts the name off from the right until only the mark is left, and expanding it brings the name back. The mark stays still throughout, in line with the mode icons. With reduced motion on, it changes straight away. On phones the sidebar never collapses, so it always shows the whole lockup.
 
 ### How the Files Are Built
 
@@ -47,7 +47,7 @@ When the app's sidebar collapses, its edges close over the name from each side u
 - The mark and lockup set fallback colours on their shapes, a mid grey and a mid Ember that read at 3:1 or better on white and on a dark taskbar, for icon converters that ignore CSS. A `prefers-color-scheme` media query then sharpens them to near-black or white plus Ember wherever CSS is supported.
 - The icons have their own carbon background, so they use the dark colours only: white and Ember on carbon.
 - The car's gap and the wheel cut-outs are drawn a little wider than they need to be on white. Light shapes on a dark background look bolder, which would otherwise close them up, so the shapes are tuned for dark.
-- The sidebar's collapse is drawn by clipping and shifting the lockup, with values in the app's [index.css](../../web/src/index.css) that depend on the shape of `lockup.svg`. If the lockup is redrawn, work them out again so the collapsed sidebar still shows exactly the mark.
+- The sidebar's collapse is drawn by clipping the lockup, with values in the app's [index.css](../../web/src/index.css) that depend on the shape of `lockup.svg` and the sidebar's widths. The cut leans at the italic angle and stays just inside the sidebar's edge as it moves. The sidebar header's left padding centres the mark over the mode icons. If the lockup is redrawn, work both out again so the collapsed sidebar still shows exactly the mark.
 
 ### Rules
 

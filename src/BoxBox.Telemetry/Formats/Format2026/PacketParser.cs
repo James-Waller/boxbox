@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BoxBox.Domain.Updates;
@@ -16,4 +17,14 @@ internal abstract class PacketParser<TPacket> : IPacketParser
         Parse(MemoryMarshal.Read<TPacket>(packet), report);
 
     protected abstract SessionUpdate Parse(in TPacket packet, ReportReadFailure report);
+
+    protected void ReportUnknownValue<TValue>(string fieldName, TValue value, int? carIndex, ReportReadFailure report)
+        where TValue : IFormattable =>
+        report(new(ReadFailure.UnknownValue)
+        {
+            PacketId = (byte)PacketId,
+            CarIndex = carIndex,
+            FieldName = fieldName,
+            FieldValue = value.ToString(null, CultureInfo.InvariantCulture),
+        });
 }

@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Globalization;
 using BoxBox.Domain.Models;
 using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Routing;
@@ -31,7 +30,7 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
         return new RunningOrderUpdate(packet.Header.SessionUid, entries.MoveToImmutable());
     }
 
-    private static RunningOrderEntry? ToRunningOrderEntry(in LapData car, int carIndex, ReportReadFailure report)
+    private RunningOrderEntry? ToRunningOrderEntry(in LapData car, int carIndex, ReportReadFailure report)
     {
         if (car.ResultStatus is ResultStatusInvalid or ResultStatusInactive)
         {
@@ -63,17 +62,27 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
 
     private static int? NullIfZero(int value) => value == 0 ? null : value;
 
-    private static PitStatus? ToPitStatus(byte value, int carIndex, ReportReadFailure report) =>
-        value switch
+    private PitStatus? ToPitStatus(byte value, int carIndex, ReportReadFailure report)
+    {
+        PitStatus? pitStatus = value switch
         {
             0 => PitStatus.None,
             1 => PitStatus.InPitLane,
             2 => PitStatus.InPitBox,
-            _ => ReportUnknownValue<PitStatus>("m_pitStatus", value, carIndex, report),
+            _ => null,
         };
 
-    private static ResultStatus? ToResultStatus(byte value, int carIndex, ReportReadFailure report) =>
-        value switch
+        if (pitStatus is null)
+        {
+            ReportUnknownValue("m_pitStatus", value, carIndex, report);
+        }
+
+        return pitStatus;
+    }
+
+    private ResultStatus? ToResultStatus(byte value, int carIndex, ReportReadFailure report)
+    {
+        ResultStatus? resultStatus = value switch
         {
             2 => ResultStatus.Running,
             3 => ResultStatus.Finished,
@@ -81,44 +90,36 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
             5 => ResultStatus.Disqualified,
             6 => ResultStatus.NotClassified,
             7 => ResultStatus.Retired,
-            _ => ReportUnknownValue<ResultStatus>("m_resultStatus", value, carIndex, report),
+            _ => null,
         };
 
-    private static int? ToTimeMs(uint value, string fieldName, int carIndex, ReportReadFailure report)
+        if (resultStatus is null)
+        {
+            ReportUnknownValue("m_resultStatus", value, carIndex, report);
+        }
+
+        return resultStatus;
+    }
+
+    private int? ToTimeMs(uint value, string fieldName, int carIndex, ReportReadFailure report)
     {
         if (value <= int.MaxValue)
         {
             return (int)value;
         }
 
-        report(UnknownValue(fieldName, value.ToString(CultureInfo.InvariantCulture), carIndex));
+        ReportUnknownValue(fieldName, value, carIndex, report);
         return null;
     }
 
-    private static float? ToDistanceM(float value, int carIndex, ReportReadFailure report)
+    private float? ToDistanceM(float value, int carIndex, ReportReadFailure report)
     {
         if (float.IsFinite(value))
         {
             return value;
         }
 
-        report(UnknownValue("m_lapDistance", value.ToString(CultureInfo.InvariantCulture), carIndex));
+        ReportUnknownValue("m_lapDistance", value, carIndex, report);
         return null;
     }
-
-    private static T? ReportUnknownValue<T>(string fieldName, byte value, int carIndex, ReportReadFailure report)
-        where T : struct
-    {
-        report(UnknownValue(fieldName, value.ToString(CultureInfo.InvariantCulture), carIndex));
-        return null;
-    }
-
-    private static ReadFailedEventArgs UnknownValue(string fieldName, string fieldValue, int carIndex) =>
-        new(ReadFailure.UnknownValue)
-        {
-            PacketId = (byte)PacketId.LapData,
-            CarIndex = carIndex,
-            FieldName = fieldName,
-            FieldValue = fieldValue,
-        };
 }

@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Text;
 using BoxBox.Domain.Models;
 using BoxBox.Domain.Updates;
@@ -25,20 +24,14 @@ internal sealed class ParticipantsParser : PacketParser<PacketParticipantsData>
         return new DriversUpdate(packet.Header.SessionUid, drivers.MoveToImmutable());
     }
 
-    private static int CountActiveCars(byte numActiveCars, int slotCount, ReportReadFailure report)
+    private int CountActiveCars(byte numActiveCars, int slotCount, ReportReadFailure report)
     {
         if (numActiveCars <= slotCount)
         {
             return numActiveCars;
         }
 
-        report(new(ReadFailure.UnknownValue)
-        {
-            PacketId = (byte)PacketId.Participants,
-            FieldName = "m_numActiveCars",
-            FieldValue = numActiveCars.ToString(CultureInfo.InvariantCulture),
-        });
-
+        ReportUnknownValue("m_numActiveCars", numActiveCars, carIndex: null, report);
         return slotCount;
     }
 

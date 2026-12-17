@@ -25,8 +25,8 @@ export function AppSidebar(): ReactElement {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-12 items-start justify-center overflow-hidden p-0 pl-4">
-        <Lockup className="h-8.5 w-auto shrink-0 transition-[translate,clip-path] duration-(--sidebar-duration) ease-(--sidebar-easing) [clip-path:var(--lockup-clip-expanded)] group-data-[collapsible=icon]:translate-x-(--lockup-shift-collapsed) group-data-[collapsible=icon]:[clip-path:var(--lockup-clip-collapsed)]" />
+      <SidebarHeader className="h-12 items-start justify-center overflow-hidden p-0 pl-2.5">
+        <Lockup className="h-8.5 w-auto shrink-0 transition-[clip-path] duration-(--sidebar-duration) ease-(--sidebar-easing) [clip-path:var(--lockup-clip-expanded)] group-data-[collapsible=icon]:[clip-path:var(--lockup-clip-collapsed)]" />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

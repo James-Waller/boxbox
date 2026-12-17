@@ -66,6 +66,8 @@ When the app's sidebar collapses, its edges close over the name from each side u
 
 Brand colour appears only in the logo, the selected mode and the main button. Cyan is only for focus and links, the same in both themes. The selected mode has Ember text, a light Ember tint and a bar on its left edge.
 
+Signal orange was tried as the accent and dropped as too harsh over large areas. Violet is avoided because it clashes with fastest-sector purple.
+
 ### Your Car
 
 Your car stands out by weight and size, not colour, and every car keeps its livery colour:
@@ -75,8 +77,6 @@ Your car stands out by weight and size, not colour, and every car keeps its live
 - **Map:** your dot is the biggest, outlined and labelled.
 
 In comparisons, a rival has its own livery colour and a reference lap is a dashed grey line.
-
-Signal orange was tried as the accent and dropped as too harsh over large areas. Violet is avoided because it clashes with fastest-sector purple.
 
 ## 🎨 Themes
 

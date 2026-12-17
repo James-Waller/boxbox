@@ -18,7 +18,7 @@ h2 { font-size: 21px; margin: 44px 0 4px; }
 .lede, .note { color: var(--muted-foreground); max-width: 760px; }
 .note { margin: 0 0 14px; }
 .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; margin-left: 8px; vertical-align: 3px; border: 1px solid var(--border); color: var(--muted-foreground); }
-.tag.themeable { border-color: var(--secondary); color: var(--secondary); }
+.tag.themeable { border-color: var(--primary); color: var(--primary); }
 .toggle { margin: 18px 0 0; display: flex; gap: 8px; }
 .toggle button { font: inherit; font-size: 13px; padding: 6px 12px; background: var(--card); color: var(--foreground); border: 1px solid var(--border); cursor: pointer; }
 .toggle button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
@@ -53,7 +53,7 @@ h2 { font-size: 21px; margin: 44px 0 4px; }
 <main>
   <h1>Box<span>Box</span> colours</h1>
   <p class="lede">Every colour BoxBox uses, in light and dark mode. Values live only in <code>web/src/tokens.css</code>, written in OKLCH; the hex shown is worked out from it. Each card shows the light value on the left and the dark value on the right.</p>
-  <p class="lede">There are two themes: <b>BoxBox</b>, the default, and <b>Team</b>, which takes your car's livery colours when a session starts. Only the <span class="tag themeable">Themeable</span> colours change between them. Everything else is fixed, because racing colours must mean the same thing in every theme.</p>
+  <p class="lede">There are two themes: <b>BoxBox</b>, the default, and <b>Team</b>, which takes your car's livery colour when a session starts. Only the <span class="tag themeable">Themeable</span> colours change between them. Everything else is fixed, because racing colours must mean the same thing in every theme.</p>
   <div class="toggle" role="group" aria-label="Page theme">
     <button data-mode="light">Light page</button>
     <button data-mode="dark">Dark page</button>
@@ -66,25 +66,21 @@ h2 { font-size: 21px; margin: 44px 0 4px; }
 
 <script>
 const SECTIONS = [
-  { title: "Brand", note: "The logo's own colours. They never change with the theme.", tokens: [
-    ["brand-ember", "Logo and wordmark accent"],
-    ["brand-cyan", "Second brand colour, for marketing and the site"],
+  { title: "Brand", note: "The logo's own colour. It never changes with the theme.", tokens: [
+    ["brand-ember", "Logo accent"],
   ]},
-  { title: "Theme roles", tag: "themeable", note: "Primary is the selected state, the main action and your car everywhere. Secondary is the rival in comparisons, plus links and focus. Tertiary is the reference or ghost lap. BoxBox uses Ember, cyan and chalk; the Team theme swaps in your livery colours. Light mode uses deeper shades so white text passes 4.5:1.", tokens: [
-    ["primary", "Main action, selected state, your car"],
+  { title: "Theme roles", tag: "themeable", note: "Primary is the main button and the selected mode, the only places brand colour appears outside the logo. BoxBox uses Ember; the Team theme swaps in your livery colour, adjusted to stay readable in light and dark. Light mode uses a deeper shade so white text passes 4.5:1.", tokens: [
+    ["primary", "Main button, selected mode"],
     ["primary-foreground", "Text on primary"],
-    ["secondary", "Rival car, links, focus"],
-    ["secondary-foreground", "Text on secondary"],
-    ["tertiary", "Reference or ghost lap"],
-    ["tertiary-foreground", "Text on tertiary"],
   ]},
-  { title: "Surfaces and text", note: "shadcn's token names, so the web client can use them as they are.", tokens: [
+  { title: "Surfaces and text", note: "shadcn's token names, so the web client can use them as they are. Secondary is a neutral grey. Cyan is only for focus and links, the same in every theme.", tokens: [
     ["background", "Page"], ["foreground", "Body text"],
     ["card", "Panels"], ["card-foreground", "Text on panels"],
     ["popover", "Menus and tooltips"], ["popover-foreground", "Text in menus"],
     ["muted", "Quiet fills"], ["muted-foreground", "Secondary text, labels, units"],
     ["accent", "Hover and active fills"], ["accent-foreground", "Text on hover fills"],
-    ["border", "Hairlines"], ["input", "Field borders"], ["ring", "Focus ring"],
+    ["secondary", "Secondary buttons"], ["secondary-foreground", "Text on secondary buttons"],
+    ["border", "Hairlines"], ["input", "Field borders"], ["ring", "Focus ring"], ["link", "Links"],
   ]},
   { title: "Status", note: "For the app itself: saved, can't connect, update ready. Separate tokens from the racing colours even where the hue is close, so changing one never changes the other. Always shown with an icon and a label.", tokens: [
     ["success", "Worked"], ["warning", "Needs attention"], ["danger", "Failed or destructive"], ["info", "Neutral information"],
@@ -120,8 +116,8 @@ const SECTIONS = [
     ["channel-gear", "Gear"], ["channel-rpm", "RPM"], ["channel-drs", "DRS open"],
     ["channel-ers-deploy", "ERS deploy"], ["channel-ers-harvest", "ERS harvest"],
   ]},
-  { title: "Charts", note: "Your car is primary, the rival secondary, the reference lap tertiary. Other cars use their own livery colour from the game; the car slots, in this order (which passes colour-blindness checks in both modes), cover cars with no usable livery colour. Teammates share a livery, so the second car is dashed. Beyond six highlighted cars, fade the rest and label them.", tokens: [
-    ["chart-grid", "Grid lines"], ["chart-axis", "Axes and ticks"],
+  { title: "Charts", note: "Every car uses its own livery colour from the game, yours included; the car slots, in this order (which passes colour-blindness checks in both modes), cover cars with no usable livery colour. Your line is the thickest and labelled. Teammates share a livery, so the teammate's line is dashed. A rival keeps its livery colour, and a reference lap is a dashed chart-reference line. Beyond six highlighted cars, fade the rest and label them.", tokens: [
+    ["chart-grid", "Grid lines"], ["chart-axis", "Axes and ticks"], ["chart-reference", "Reference lap, dashed"],
     ["chart-car-1", "Car slot 1"], ["chart-car-2", "Car slot 2"], ["chart-car-3", "Car slot 3"],
     ["chart-car-4", "Car slot 4"], ["chart-car-5", "Car slot 5"], ["chart-car-6", "Car slot 6"],
   ]},
@@ -134,7 +130,9 @@ const RULES = [
   "Racing colours never carry meaning alone: add a label, a sign, a value or a pattern.",
   "Status colours are for the app, racing colours for the race. Never swap them, even where they look alike.",
   "Text uses the text colours, never a series or racing colour.",
-  "Only primary, secondary and tertiary change with the theme. In the Team theme, livery colours are adjusted in OKLCH so they stay readable in both modes, and black, white or silver livery colours are skipped for the next one.",
+  "Brand colour appears only in the logo, the selected mode and the main button. The selected mode has Ember text, a light Ember tint and a bar on its left edge.",
+  "Your car stands out by weight and size, never colour. In the running order its row is bold, a little taller and shaded, with a bar on its left edge. On charts its line is the thickest and labelled. On the map its dot is the biggest, outlined and labelled.",
+  "Only primary changes with the theme. In the Team theme, livery colours are adjusted in OKLCH, in TypeScript, so they stay readable in light and dark, and black, white or silver livery colours are skipped for the next one.",
 ];
 
 function oklchToHex(v) {

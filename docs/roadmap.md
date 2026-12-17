@@ -23,7 +23,7 @@ Each mode is for a different person at a different moment, and each device choos
 - **Game telemetry**: receiving UDP and parsing F1 25 with the 2026 Season Pack, as described in the [spec](specs/f1-25-season-pack-2026.md)
 - **Restricted telemetry**: rivals' zeroed data shown as unavailable rather than as zeroes
 - **Setup**: the first launch asks where the game runs (the same PC, another PC or a console) and shows the game settings to match, with the address to type in when the game runs elsewhere. The answer can be changed in Settings, for a player with a wheel on the PC and a controller on the sofa
-- **Home screen**: a big button for each mode, saying who it's for, so nobody changes mode by accident mid-race
+- **Home screen**: the lockup and a big button for each mode, saying who it's for, so nobody changes mode by accident mid-race
 - **Sharing and pairing**: any device can share BoxBox with a QR code so others can watch, and the PC pairs a device so it can change things too, as [Pairing](architecture.md#-pairing) describes
 - **Engineer's calculations**: fuel to the flag and tyre life from the player's own burn and wear rates, gap trends to the cars around them, and where they would rejoin after a stop
 - **Notifications**: race events, such as the safety car, penalties and retirements, and the engineer's calculations, flashed up on the Pit wall and timed for the straights in Driving
@@ -63,7 +63,6 @@ Every model is checked against game data and regression-tested against recording
 
 ### 📻 Driving and Pit Wall
 
-- **"Box box" button**: the pit wall taps it and the call flashes on the driver's tablet
 - **Radio voice**: notifications read aloud like a race engineer, through the browser's built-in speech, chosen per device, with the current notification read again on request
 - **Strategy notifications**: undercut window open, a rival on unusually fresh tyres, degradation worse than expected
 - **Insight notifications**: conclusions from analysis given to the Pit wall instead of raw charts, such as losing time at a named corner, once corners are in the track files

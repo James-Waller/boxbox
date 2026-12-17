@@ -20,50 +20,61 @@ A good race engineer on the radio: concise, clever, a bit of banter, always on y
 
 | File | Use |
 |---|---|
-| [mark.svg](../../assets/brand/mark.svg) | The mark on its own, for pages: the README and the site |
-| [mark-small.svg](../../assets/brand/mark-small.svg) | The same design with heavier lines and wheels, for drawing the mark at 16 and 32 px |
-| [wordmark.svg](../../assets/brand/wordmark.svg) | "BoxBox" with the race line, used everywhere, including the app's sidebar |
-| [lockup.svg](../../assets/brand/lockup.svg) | The wordmark with the mark between the two calls, for the README header and the site |
+| [lockup.svg](../../assets/brand/lockup.svg) | The logo: "BoxBox" with the mark between the two calls, used in the app's sidebar, the README and the site |
+| [mark.svg](../../assets/brand/mark.svg) | The mark on its own, with no background, for anywhere the mark appears without the name |
 | [icon.svg](../../assets/brand/icon.svg) | The app icon at 48 px and up: the mark on a square carbon tile, for the exe and installer icons |
-| [icon-small.svg](../../assets/brand/icon-small.svg) | The app icon at 16 and 32 px, drawn from `mark-small.svg` with less padding: the favicon and small Windows icons |
+| [icon-small.svg](../../assets/brand/icon-small.svg) | The app icon at 16 and 32 px: the mark with bigger wheel cut-outs, a thicker, wider wing and less padding, so it still reads when tiny. For the favicon and small Windows icons |
 | [icon-maskable.svg](../../assets/brand/icon-maskable.svg) | A full-bleed app icon on carbon, with the mark inside the 80% safe zone, for installing the dashboard to a tablet or phone home screen |
 
 Other formats, such as `.ico` files and PNGs, are generated from these SVGs, never drawn separately. [Contributing](../../.github/CONTRIBUTING.md#icons) says how.
 
 ### What It Means
 
-The mark is two slim italic boxes side by side, slanted at 12°, the angle of Saira's italic. The solid box is narrower than the outlined one, as wide as the outline's centre line, because a solid shape looks bigger than an outlined one of the same size. This way the two read as equal.
+The mark is two solid italic B's facing each other, slanted at 12°, the angle of Saira's italic. The first is in the text colour and the second in Ember, like the two calls in the name. Their strokes are even: each B's outer stem is as thick as the side next to its cut-outs.
 
-1. **At a glance:** two boxes, "box box".
-2. **Explained:** a one-stop strategy. The first stint is drawn in outline, the second solid, and the gap between them is the pit stop.
-3. **Look closer:** the gap is a car seen from above, in its pit box. Its wheels are blocks inside the outlined stint and cut-outs in the solid one, with the bigger rear wheels at the bottom. Its nose narrows at the top, and the short bar under it, about as wide as the rear wheels, is the rear wing.
+1. **At a glance:** BB, for BoxBox.
+2. **Look closer:** the gap between the two B's is a car seen from above, in its pit box. Where the B's meet in the middle, the gap widens like the sidepods, and the bowls narrow it towards the nose and the rear, like the car's coke-bottle shape. The cut-outs in each B are its wheels, with the bigger rear wheels at the bottom, and the short bar under it is the rear wing.
 
-### Wordmark and Lockup
+### Lockup
 
-The wordmark is "BoxBox" in Saira Bold Italic at 112% width, converted to outlines, with the spacing between x and B adjusted by hand. The first "Box" is in the text colour and the second in Ember. A race line runs under the name, with a pit tick exactly between the two calls. There is one version, used everywhere.
+The lockup is the one logo. It spells "BoxBox" in Saira Bold Italic at 112% width, converted to outlines, with the spacing between x and B adjusted by hand. The first "Box" is in the text colour and the second in Ember. The mark sits between the two calls, with its B's running from the cap height to the baseline. A race line runs under the name up to the mark from both sides, and the car's rear wing completes it, so the whole name reads as a strategy chart with your car in the stop.
 
-In the lockup, the mark sits between the two calls, with its boxes running from the wordmark's cap height to its baseline. The race line runs up to it from both sides and the car's rear wing completes it, so the whole name reads as a strategy chart with your car in the stop, with no pit tick needed. Use the lockup only at large sizes, such as the README header and the site; anywhere small, use the wordmark.
+When the app's sidebar collapses, its edges close over the name from each side until only the mark is left, and expanding it brings the name back. On phones the sidebar never collapses, so it always shows the whole lockup.
 
 ### How the Files Are Built
 
 - All geometry is plain paths, with no fonts or embedded images. The SVGs are the source of truth: edit them directly.
-- The mark, wordmark and lockup set fallback colours on their shapes, a mid grey and a mid Ember that read at 3:1 or better on white and on a dark taskbar, for icon converters that ignore CSS. A `prefers-color-scheme` media query then sharpens them to near-black or white plus Ember wherever CSS is supported.
+- The mark and lockup set fallback colours on their shapes, a mid grey and a mid Ember that read at 3:1 or better on white and on a dark taskbar, for icon converters that ignore CSS. A `prefers-color-scheme` media query then sharpens them to near-black or white plus Ember wherever CSS is supported.
 - The icons have their own carbon background, so they use the dark colours only: white and Ember on carbon.
+- The car's gap and the wheel cut-outs are drawn a little wider than they need to be on white. Light shapes on a dark background look bolder, which would otherwise close them up, so the shapes are tuned for dark.
+- The sidebar's collapse is drawn by clipping and shifting the lockup, with values in the app's [index.css](../../web/src/index.css) that depend on the shape of `lockup.svg`. If the lockup is redrawn, work them out again so the collapsed sidebar still shows exactly the mark.
 
 ### Rules
 
 - The logo always uses the brand colours and never follows the Team theme.
 - App icons always use the carbon tile, so they look the same on any background. Only the logo on a page follows the page's light or dark theme.
-- In the app, the wordmark is an inline component coloured by CSS variables, so it follows the app's own light or dark setting rather than the OS.
+- In the app, the lockup is an inline component coloured by CSS variables, so it follows the app's own light or dark setting rather than the OS.
 - A logo shown as an image, such as in the README on GitHub, follows the visitor's OS setting through its media query, not the site's theme.
 
 ## 🌈 Colour
 
 [colours.html](colours.html) shows every token from [tokens.css](../../web/src/tokens.css), its light and dark values, what each group is for and the colour rules. In short:
 
-- **Brand:** Ember and cyan, the logo's own colours, which never change.
-- **Themeable:** primary (Ember), secondary (cyan) and tertiary (chalk grey). Primary is your car and the main action, secondary the rival, links and focus, and tertiary the reference lap.
-- **Fixed:** everything else, from the cool carbon neutrals to status, timing, flags, tyres and telemetry channels. Each racing meaning has its own token, even where two values match, so changing one never changes another.
+- **Brand:** Ember, the logo's own colour, which never changes.
+- **Themeable:** primary (Ember), the main button and the selected mode. It's the only colour the Team theme changes.
+- **Fixed:** everything else, from the cool carbon neutrals and the grey secondary buttons to status, timing, flags, tyres and telemetry channels. Each racing meaning has its own token, even where two values match, so changing one never changes another.
+
+Brand colour appears only in the logo, the selected mode and the main button. Cyan is only for focus and links, the same in both themes. The selected mode has Ember text, a light Ember tint and a bar on its left edge.
+
+### Your Car
+
+Your car stands out by weight and size, not colour, and every car keeps its livery colour:
+
+- **Running order:** your row is bold, a little taller and shaded, with a bar on its left edge.
+- **Charts:** your line is the thickest and labelled. A teammate's line is dashed, as teammates share a livery.
+- **Map:** your dot is the biggest, outlined and labelled.
+
+In comparisons, a rival has its own livery colour and a reference lap is a dashed grey line.
 
 Signal orange was tried as the accent and dropped as too harsh over large areas. Violet is avoided because it clashes with fastest-sector purple.
 
@@ -71,16 +82,16 @@ Signal orange was tried as the accent and dropped as too harsh over large areas.
 
 There are two themes in settings, and no custom colour picker:
 
-- **BoxBox**, the default: Ember, cyan and chalk.
-- **Team:** when a session starts, primary and secondary come from the player's car's livery colours in the Participants packet (`m_liveryColours`), which covers My Team and custom liveries. If the car has no usable livery colour, the theme stays BoxBox.
+- **BoxBox**, the default: Ember.
+- **Team:** when a session starts, primary comes from the player's car's livery colours in the Participants packet (`m_liveryColours`), which covers My Team and custom liveries. If the car has no usable livery colour, the theme stays BoxBox.
 
-Livery colours can be anything, including black, white or neon, so they are adjusted in OKLCH before use: lightness and saturation are clamped per mode, a readable text colour is worked out, and shades are generated, all with CSS relative colour syntax. A near-neutral livery colour, such as black, white or silver, is skipped for the next one. Only primary, secondary and tertiary ever change.
+Livery colours can be anything, including black, white or neon, so they are adjusted in OKLCH before use to stay readable in light and dark: lightness and saturation are clamped per mode, a readable text colour is worked out, and shades are generated. This happens in TypeScript rather than CSS relative colour syntax, which older tablets don't support. A near-neutral livery colour, such as black, white or silver, is skipped for the next one. Only primary ever changes.
 
 ## 🔤 Type
 
-- **Display and wordmark:** Saira, italic and semi-expanded.
-- **UI text:** Inter.
-- **Numbers:** JetBrains Mono with tabular figures, so lap times don't shift sideways as they change.
+- **Headings:** Saira, in italic at 112% width, like the logo.
+- **Text:** Inter.
+- **Numbers:** JetBrains Mono with tabular figures, so lap times don't shift sideways as they change. It's used only for numbers.
 
 All three are under the SIL Open Font License. They are bundled with the app through Fontsource, never loaded from a font CDN, because the app runs locally and may be offline.
 

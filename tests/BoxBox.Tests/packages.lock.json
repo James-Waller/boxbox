@@ -437,11 +437,21 @@
       "boxbox": {
         "type": "Project",
         "dependencies": {
+          "BoxBox.Domain": "[1.0.0, )",
           "BoxBox.Telemetry": "[1.0.0, )",
           "Velopack": "[1.2.161, )"
         }
       },
+      "boxbox.domain": {
+        "type": "Project"
+      },
       "boxbox.telemetry": {
+        "type": "Project",
+        "dependencies": {
+          "BoxBox.Domain": "[1.0.0, )"
+        }
+      },
+      "boxbox.telemetry.testing": {
         "type": "Project"
       },
       "Velopack": {

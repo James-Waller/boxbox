@@ -15,7 +15,10 @@ builder.Services.AddOptions<TelemetryListenerOptions>()
     .ValidateOnStart();
 builder.Services.AddSingleton(services =>
     new TelemetryListener(services.GetRequiredService<IOptions<TelemetryListenerOptions>>().Value));
-builder.Services.AddHostedService<LiveLoopService>();
+builder.Services.AddSingleton<SessionStore>();
+builder.Services.AddSingleton<FailureLog>();
+builder.Services.AddSingleton<LiveLoopService>();
+builder.Services.AddHostedService(services => services.GetRequiredService<LiveLoopService>());
 
 builder.Services.AddHealthChecks().AddCheck<TelemetryHealthCheck>("telemetry");
 

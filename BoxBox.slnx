@@ -1,9 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/BoxBox.Domain/BoxBox.Domain.csproj" />
     <Project Path="src/BoxBox.Telemetry/BoxBox.Telemetry.csproj" />
     <Project Path="src/BoxBox/BoxBox.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/BoxBox.Domain.Tests/BoxBox.Domain.Tests.csproj" />
+    <Project Path="tests/BoxBox.Telemetry.Testing/BoxBox.Telemetry.Testing.csproj" />
     <Project Path="tests/BoxBox.Telemetry.Tests/BoxBox.Telemetry.Tests.csproj" />
     <Project Path="tests/BoxBox.Tests/BoxBox.Tests.csproj" />
   </Folder>

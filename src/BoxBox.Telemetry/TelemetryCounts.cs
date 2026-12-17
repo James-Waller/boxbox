@@ -5,4 +5,7 @@ public readonly record struct TelemetryCounts(
     long Dropped,
     long Parsed,
     long UnsupportedFormat,
-    long TooShort);
+    long TooShort,
+    long WrongSize,
+    long UnknownValue,
+    long ParserError);

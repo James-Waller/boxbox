@@ -180,7 +180,7 @@ In C# and TypeScript:
 
 - Types are internal, like `PacketRouter`, unless another project uses them. Test classes and the fixtures they take must be public.
 - Production code has no members only tests use, except an internal constructor for passing in dependencies, as in `TelemetryListener`. Tests reach internals through `InternalsVisibleTo`, and keep helpers such as `RunningListener` in test projects.
-- A library's root holds its public API, and its internal types sit in folders named by their job, such as `Receiving` in `BoxBox.Telemetry`.
+- A library's root holds its public API, except `BoxBox.Domain`, which is all public and grouped into folders by role. Internal types sit in folders named by their job, such as `Receiving` in `BoxBox.Telemetry`.
 
 ### 🔷 C#
 

@@ -4,13 +4,13 @@
 
 ## 🗺️ Overview
 
-BoxBox is one .NET 10 process on the player's PC. It receives the game's UDP telemetry, parses it into BoxBox's own model, keeps the live session in memory, records it to disk and serves a React web client to any browser on the local network, pushing live updates over SignalR.
+BoxBox is one .NET 11 process on the player's PC. It receives the game's UDP telemetry, parses it into BoxBox's own model, keeps the live session in memory, records it to disk and serves a React web client to any browser on the local network, pushing live updates over SignalR.
 
 ```mermaid
 flowchart LR
     GAME["🎮 Game"] -- "UDP" --> LISTENER
 
-    subgraph APP["BoxBox process (.NET 10)"]
+    subgraph APP["BoxBox process (.NET 11)"]
         LISTENER["UDP listener"] --> PARSER["Parser for the packet format"]
         LISTENER --> RECORDER["Recorder"]
         REPLAY["Replay"] --> PARSER

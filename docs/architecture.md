@@ -52,6 +52,8 @@ The process is built from four projects. `BoxBox`, `BoxBox.Telemetry` and `BoxBo
 
 Each parser maps a packet to a domain update, and the session store merges updates into the live session. The host connects the two, so Telemetry and the session store never reference each other.
 
+Development tools sit in `tools/`, apart from the app. `BoxBox.Play` plays a recording into BoxBox and references only Telemetry. The app never references a tool, and the installer never includes one.
+
 **Why**:
 
 - The domain and the parsers are tested without I/O.
@@ -141,7 +143,7 @@ The order of importance is the game, then the live loop, then simulations, then 
 ## 💾 Storage
 
 - **SQLite** holds the session index, lap summaries and settings. Lap summaries are always kept.
-- **Full telemetry** is recorded as the raw packets, compressed, one file per session. Identity data from the participants packet is stored apart from the telemetry.
+- **Full telemetry** is recorded as the raw packets, compressed with Zstandard, in a folder per session holding a telemetry file and an identity file. Every name from Participants and Lobby Info goes in the identity file, which shares a recording ID with the telemetry file.
 - **The current session** buffers to a temporary file, which is deleted when the next session starts unless the player keeps it.
 - **Memory** holds full detail only for recent laps.
 
@@ -203,9 +205,14 @@ Changing anything, such as settings or recordings, needs a pairing token, and th
 
 ## ⏺️ Record and Replay
 
-The recorder writes every packet it receives to the session's file. Replay reads a file and feeds its packets through the same parser path as the UDP listener, so nothing downstream can tell replay from live. Committed recordings double as test data.
+The recorder writes every packet it receives to the session's recording, on its own path from the receiver, so a stalled live loop and a slow disk never hold each other up. A new session is decided once, on the receive side, and travels with every packet, so a new session ID starts a new live session and a new recording together. Replay reads a recording, makes the same session decision and feeds its packets through the same parser path as the UDP listener, so nothing downstream can tell replay from live. Committed recordings double as test data.
 
-**Why**: the game can't run in CI, and the only faithful test data is the game's own output.
+**Why**:
+
+- The game can't run in CI, and the only faithful test data is the game's own output.
+- Deciding sessions in one place means the session store and the recorder can't disagree, even when the live loop's backlog drops the packet that started a session.
+
+**Trade-off**: a bug that escapes the live loop stops the app, and recording with it. Keeping the receiver and recorder running while the live loop restarts comes with rebuilding the live session from its recording.
 
 ---
 

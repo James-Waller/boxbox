@@ -5,6 +5,7 @@ using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Counting;
 using BoxBox.Telemetry.Formats;
 using BoxBox.Telemetry.Receiving;
+using BoxBox.Telemetry.Recording;
 using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry;
@@ -23,11 +24,17 @@ public sealed class TelemetryListener
 
     private readonly PacketCounters _counters = new();
 
+    private readonly IFormatParser[] _parsers;
+
     private readonly PacketRouter _router;
 
     private readonly SessionTracker _sessions;
 
     private readonly Channel<ReceivedPacket> _backlog;
+
+    private readonly Channel<ReceivedPacket>? _recordingBacklog;
+
+    private readonly OpenRecording? _openRecording;
 
     private readonly TimeSpan _retryInterval;
 
@@ -37,13 +44,15 @@ public sealed class TelemetryListener
 
     private volatile int _port;
 
-    public TelemetryListener(TelemetryListenerOptions options)
+    public TelemetryListener(TelemetryListenerOptions options, OpenRecording openRecording)
         : this(
             options,
             PacketFormats.CreateSupportedParsers(),
             DefaultBacklogCapacity,
             s_defaultRetryInterval,
-            static (socket, buffer) => buffer[..socket.Receive(buffer)])
+            static (socket, buffer) => buffer[..socket.Receive(buffer)],
+            openRecording ?? throw new ArgumentNullException(nameof(openRecording)),
+            DefaultBacklogCapacity)
     {
     }
 
@@ -52,15 +61,17 @@ public sealed class TelemetryListener
         IEnumerable<IFormatParser> parsers,
         int backlogCapacity,
         TimeSpan retryInterval,
-        ReceiveDatagram receive)
+        ReceiveDatagram receive,
+        OpenRecording? openRecording = null,
+        int recordingBacklogCapacity = DefaultBacklogCapacity)
     {
         ArgumentNullException.ThrowIfNull(options);
 
         _endpoint = new IPEndPoint(options.ListenOnNetwork ? IPAddress.Any : IPAddress.Loopback, options.Port);
         _port = options.Port;
-        IFormatParser[] supportedParsers = [.. parsers];
-        _router = new PacketRouter(supportedParsers, _counters, RaiseReadFailed);
-        _sessions = new SessionTracker(supportedParsers);
+        _parsers = [.. parsers];
+        _router = new PacketRouter(_parsers, _counters, RaiseReadFailed);
+        _sessions = new SessionTracker(_parsers);
         _retryInterval = retryInterval;
         _receive = receive;
         _backlog = Channel.CreateBounded<ReceivedPacket>(
@@ -71,6 +82,17 @@ public sealed class TelemetryListener
                 SingleWriter = true,
             },
             _ => _counters.IncrementDroppedCount());
+        _openRecording = openRecording;
+        _recordingBacklog = openRecording is null
+            ? null
+            : Channel.CreateBounded<ReceivedPacket>(
+                new BoundedChannelOptions(recordingBacklogCapacity)
+                {
+                    FullMode = BoundedChannelFullMode.DropWrite,
+                    SingleReader = true,
+                    SingleWriter = true,
+                },
+                _ => _counters.IncrementRecordingDroppedCount());
     }
 
     public event EventHandler<TelemetryListenerStateChangedEventArgs>? StateChanged;
@@ -92,7 +114,12 @@ public sealed class TelemetryListener
 
         try
         {
-            using UdpReceiveLoop receiveLoop = new(_endpoint, _backlog.Writer, recording: null, _sessions, _counters, _retryInterval, _receive, Report);
+            await using SessionRecorder? recorder = _recordingBacklog is null
+                ? null
+                : new SessionRecorder(_recordingBacklog.Reader, _openRecording!, _parsers, _counters);
+            recorder?.Start();
+
+            using UdpReceiveLoop receiveLoop = new(_endpoint, _backlog.Writer, _recordingBacklog?.Writer, _sessions, _counters, _retryInterval, _receive, Report);
             receiveLoop.Start();
 
             await foreach (SessionUpdate update in _router.RouteAllAsync(ReadBacklogAsync(cancellationToken)))

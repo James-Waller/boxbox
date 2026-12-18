@@ -20,6 +20,8 @@ internal sealed class TelemetryHealthCheck(TelemetryListener listener, LiveLoopS
             [nameof(TelemetryCounts.WrongSize)] = counts.WrongSize,
             [nameof(TelemetryCounts.UnknownValue)] = counts.UnknownValue,
             [nameof(TelemetryCounts.ParserError)] = counts.ParserError,
+            [nameof(TelemetryCounts.RecordingDropped)] = counts.RecordingDropped,
+            [nameof(TelemetryCounts.RecordingFailed)] = counts.RecordingFailed,
             [ApplyFailed] = applyFailedCount,
         };
 

@@ -87,6 +87,8 @@ public sealed class LiveLoopTests
         Assert.Equal(0, data.GetProperty("wrongSize").GetInt64());
         Assert.Equal(0, data.GetProperty("unknownValue").GetInt64());
         Assert.Equal(0, data.GetProperty("parserError").GetInt64());
+        Assert.Equal(0, data.GetProperty("recordingDropped").GetInt64());
+        Assert.Equal(0, data.GetProperty("recordingFailed").GetInt64());
         Assert.Equal(0, data.GetProperty("applyFailed").GetInt64());
     }
 
@@ -141,7 +143,7 @@ public sealed class LiveLoopTests
         using RecordingLoggerProvider logs = new();
         SessionStore store = new();
         LiveLoopService liveLoop = new(
-            new TelemetryListener(new TelemetryListenerOptions()),
+            new TelemetryListener(new TelemetryListenerOptions(), () => throw new InvalidOperationException("The listener never starts")),
             store,
             new FailureLog(logs.CreateLogger<FailureLog>()),
             logs.CreateLogger<LiveLoopService>());

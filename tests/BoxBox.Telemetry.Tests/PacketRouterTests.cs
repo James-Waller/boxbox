@@ -176,7 +176,7 @@ public sealed class PacketRouterTests
         long wrongSize = 0,
         long unknownValue = 0,
         long parserError = 0) =>
-        new(Received: 0, Dropped: 0, parsed, unsupportedFormat, tooShort, wrongSize, unknownValue, parserError);
+        new(Received: 0, Dropped: 0, parsed, unsupportedFormat, tooShort, wrongSize, unknownValue, parserError, RecordingDropped: 0, RecordingFailed: 0);
 
     private PacketRouter CreateRouter(params IFormatParser[] parsers) => new(parsers, _counters, _failures.Add);
 }

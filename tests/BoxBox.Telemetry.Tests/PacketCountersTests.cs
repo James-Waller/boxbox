@@ -29,7 +29,7 @@ public sealed class PacketCountersTests
         }
 
         Assert.Equal(
-            new TelemetryCounts(Received: 0, Dropped: 0, Parsed: 0, UnsupportedFormat: 1, TooShort: 1, WrongSize: 1, UnknownValue: 1, ParserError: 1),
+            new TelemetryCounts(Received: 0, Dropped: 0, Parsed: 0, UnsupportedFormat: 1, TooShort: 1, WrongSize: 1, UnknownValue: 1, ParserError: 1, RecordingDropped: 0, RecordingFailed: 0),
             counters.TakeSnapshot());
     }
 

@@ -28,6 +28,14 @@ public sealed class PacketLayoutTests
     }
 
     [Fact]
+    public void LobbyInfoSizesMatchSpec()
+    {
+        Assert.Equal(SpecPacketBuilder.LobbyInfoDataSizeBytesFromSpecFieldTable, Unsafe.SizeOf<LobbyInfoData>());
+        Assert.Equal(SpecPacketBuilder.LobbyInfoPacketSizeBytesFromSpecPacketTable, Unsafe.SizeOf<PacketLobbyInfoData>());
+        Assert.Equal(SpecPacketBuilder.LobbyInfoPacketSizeBytesFromSpecPacketTable, SpecPacketBuilder.BuildLobbyInfo(new(), 0, []).Length);
+    }
+
+    [Fact]
     public void LapDataReadTakesEveryFieldFromItsSpecPosition()
     {
         LapDataFields written = new()

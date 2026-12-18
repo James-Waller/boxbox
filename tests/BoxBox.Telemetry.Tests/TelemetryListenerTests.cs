@@ -28,7 +28,7 @@ public sealed class TelemetryListenerTests
 
         await Wait.UntilAsync(() => running.Parser.Packets.Count == packets.Length);
         Assert.Equal(packets, running.Parser.Packets);
-        Assert.Equal(new TelemetryCounts(Received: 3, Dropped: 0, Parsed: 3, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0), running.Listener.Counts);
+        Assert.Equal(new TelemetryCounts(Received: 3, Dropped: 0, Parsed: 3, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0, RecordingDropped: 0, RecordingFailed: 0), running.Listener.Counts);
         await Wait.UntilAsync(() => running.Updates.Count == packets.Length + 1);
         Assert.Equal<SessionUpdate>([new SessionStartedUpdate(0), new RecordedUpdate(1), new RecordedUpdate(2), new RecordedUpdate(3)], running.Updates);
     }
@@ -179,7 +179,7 @@ public sealed class TelemetryListenerTests
 
         await Wait.UntilAsync(() => running.Listener.Counts.Received == schedule.Count);
         await Wait.UntilAsync(() => running.Parser.Packets.Count == 1);
-        Assert.Equal(new TelemetryCounts(Received: schedule.Count, Dropped: 0, Parsed: 0, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0), running.Listener.Counts);
+        Assert.Equal(new TelemetryCounts(Received: schedule.Count, Dropped: 0, Parsed: 0, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0, RecordingDropped: 0, RecordingFailed: 0), running.Listener.Counts);
 
         running.Parser.Release();
 

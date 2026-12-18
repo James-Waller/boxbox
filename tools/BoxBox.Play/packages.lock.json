@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net11.0": {
+      "boxbox.domain": {
+        "type": "Project"
+      },
+      "boxbox.telemetry": {
+        "type": "Project",
+        "dependencies": {
+          "BoxBox.Domain": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

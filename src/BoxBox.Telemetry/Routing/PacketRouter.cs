@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using BoxBox.Domain.Updates;
 using BoxBox.Telemetry.Counting;
+using BoxBox.Telemetry.Receiving;
 
 namespace BoxBox.Telemetry.Routing;
 
@@ -17,6 +18,25 @@ internal sealed class PacketRouter
         _parsersByFormat = parsers.ToDictionary(parser => parser.PacketFormat);
         _counters = counters;
         _report = report;
+    }
+
+    public async IAsyncEnumerable<SessionUpdate> RouteAllAsync(IAsyncEnumerable<ReceivedPacket> packets)
+    {
+        long sessionNumber = 0;
+
+        await foreach (ReceivedPacket packet in packets)
+        {
+            if (packet.Session.Number != sessionNumber)
+            {
+                sessionNumber = packet.Session.Number;
+                yield return new SessionStartedUpdate(packet.Session.SessionId);
+            }
+
+            if (Route(packet.Data.Span) is SessionUpdate update)
+            {
+                yield return update;
+            }
+        }
     }
 
     public SessionUpdate? Route(ReadOnlySpan<byte> packet)

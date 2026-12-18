@@ -13,6 +13,8 @@ internal sealed class Format2026Parser : IFormatParser
 
     public int HeaderSizeBytes => PacketHeader.SizeBytes;
 
+    public ulong ReadSessionId(ReadOnlySpan<byte> packet) => PacketHeader.Read(packet).SessionUid;
+
     public SessionUpdate? Parse(ReadOnlySpan<byte> packet, ReportReadFailure report)
     {
         PacketHeader header = PacketHeader.Read(packet);

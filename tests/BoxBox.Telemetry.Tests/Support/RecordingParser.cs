@@ -15,6 +15,8 @@ internal sealed class RecordingParser(ushort packetFormat = 2026) : IFormatParse
 
     public int HeaderSizeBytes => PacketHeader.SizeBytes;
 
+    public ulong ReadSessionId(ReadOnlySpan<byte> packet) => PacketHeader.Read(packet).SessionUid;
+
     public IReadOnlyList<byte[]> Packets => [.. _packets];
 
     public void Hold() => _gate.Reset();

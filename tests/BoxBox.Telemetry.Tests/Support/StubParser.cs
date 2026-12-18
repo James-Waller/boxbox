@@ -10,5 +10,7 @@ internal sealed class StubParser(ParsePacket parse) : IFormatParser
 
     public int HeaderSizeBytes => PacketHeader.SizeBytes;
 
+    public ulong ReadSessionId(ReadOnlySpan<byte> packet) => PacketHeader.Read(packet).SessionUid;
+
     public SessionUpdate? Parse(ReadOnlySpan<byte> packet, ReportReadFailure report) => parse(report);
 }

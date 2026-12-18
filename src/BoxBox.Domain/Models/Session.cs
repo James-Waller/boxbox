@@ -11,7 +11,7 @@ public sealed record Session(ulong SessionId, ImmutableArray<Car> Cars)
     {
         ArgumentNullException.ThrowIfNull(update);
 
-        if (update.SessionId != SessionId)
+        if (update is not SessionStartedUpdate && update.SessionId != SessionId)
         {
             throw new ArgumentException($"The update is for session {update.SessionId}, not session {SessionId}", nameof(update));
         }

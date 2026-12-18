@@ -12,20 +12,28 @@ public sealed class SessionStoreTests
     private readonly SessionStore _store = new();
 
     [Fact]
-    public void ThereIsNoSessionBeforeTheFirstUpdate() => Assert.Null(_store.Current);
+    public void ThereIsNoSessionBeforeOneStarts() => Assert.Null(_store.Current);
 
     [Fact]
-    public void FirstUpdateStartsASession()
+    public void SessionStartedStartsASession()
     {
-        _store.Apply(new DriversUpdate(SessionId: 1, [s_driver]));
+        _store.Apply(new SessionStartedUpdate(SessionId: 1));
 
-        Assert.Equal(1UL, _store.Current?.SessionId);
-        Assert.Same(s_driver, Assert.Single(_store.Current!.Cars).Driver);
+        Assert.Equal(new Session(1, []), _store.Current, SessionComparer.Instance);
+    }
+
+    [Fact]
+    public void UpdateBeforeAnySessionStartedIsRefused()
+    {
+        Assert.Throws<InvalidOperationException>(() => _store.Apply(new DriversUpdate(SessionId: 1, [s_driver])));
+
+        Assert.Null(_store.Current);
     }
 
     [Fact]
     public void UpdateForTheSameSessionMergesIntoIt()
     {
+        _store.Apply(new SessionStartedUpdate(SessionId: 1));
         _store.Apply(new DriversUpdate(SessionId: 1, [s_driver]));
 
         _store.Apply(new RunningOrderUpdate(SessionId: 1, [null]));
@@ -34,18 +42,32 @@ public sealed class SessionStoreTests
     }
 
     [Fact]
-    public void UpdateWithANewSessionIdStartsAFreshSession()
+    public void UpdateForAnotherSessionIsRefused()
     {
+        _store.Apply(new SessionStartedUpdate(SessionId: 1));
+        _store.Apply(new DriversUpdate(SessionId: 1, [s_driver]));
+
+        Assert.Throws<ArgumentException>(() => _store.Apply(new RunningOrderUpdate(SessionId: 2, [null])));
+
+        Assert.Equal(1UL, _store.Current!.SessionId);
+        Assert.Same(s_driver, _store.Current.Cars[0].Driver);
+    }
+
+    [Fact]
+    public void SessionStartedReplacesTheCurrentSession()
+    {
+        _store.Apply(new SessionStartedUpdate(SessionId: 1));
         _store.Apply(new DriversUpdate(SessionId: 1, [s_driver, s_driver]));
 
-        _store.Apply(new RunningOrderUpdate(SessionId: 2, [null]));
+        _store.Apply(new SessionStartedUpdate(SessionId: 2));
 
-        Assert.Equal(new Session(2, [new Car(0)]), _store.Current, SessionComparer.Instance);
+        Assert.Equal(new Session(2, []), _store.Current, SessionComparer.Instance);
     }
 
     [Fact]
     public void ReaderKeepsTheSessionItTookWhileTheStoreMovesOn()
     {
+        _store.Apply(new SessionStartedUpdate(SessionId: 1));
         _store.Apply(new DriversUpdate(SessionId: 1, [s_driver]));
         Session taken = _store.Current!;
 

@@ -29,8 +29,23 @@ public sealed class TelemetryListenerTests
         await Wait.UntilAsync(() => running.Parser.Packets.Count == packets.Length);
         Assert.Equal(packets, running.Parser.Packets);
         Assert.Equal(new TelemetryCounts(Received: 3, Dropped: 0, Parsed: 3, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0), running.Listener.Counts);
-        await Wait.UntilAsync(() => running.Updates.Count == packets.Length);
-        Assert.Equal<SessionUpdate>([new RecordedUpdate(1), new RecordedUpdate(2), new RecordedUpdate(3)], running.Updates);
+        await Wait.UntilAsync(() => running.Updates.Count == packets.Length + 1);
+        Assert.Equal<SessionUpdate>([new SessionStartedUpdate(0), new RecordedUpdate(1), new RecordedUpdate(2), new RecordedUpdate(3)], running.Updates);
+    }
+
+    [Fact]
+    public async Task EachNewSessionIsAnnouncedBeforeItsFirstUpdateAsync()
+    {
+        await using RunningListener running = await RunningListener.StartListeningAsync();
+
+        running.SendToLoopback(SpecPacketBuilder.BuildHeader(new() { SessionUid = 1 }));
+        running.SendToLoopback(SpecPacketBuilder.BuildHeader(new() { SessionUid = 1 }));
+        running.SendToLoopback(SpecPacketBuilder.BuildHeader(new() { SessionUid = 2 }));
+
+        await Wait.UntilAsync(() => running.Updates.Count == 5);
+        Assert.Equal<SessionUpdate>(
+            [new SessionStartedUpdate(1), new RecordedUpdate(1), new RecordedUpdate(2), new SessionStartedUpdate(2), new RecordedUpdate(3)],
+            running.Updates);
     }
 
     [Fact]

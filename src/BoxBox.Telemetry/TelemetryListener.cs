@@ -25,6 +25,8 @@ public sealed class TelemetryListener
 
     private readonly PacketRouter _router;
 
+    private readonly SessionTracker _sessions;
+
     private readonly Channel<ReceivedPacket> _backlog;
 
     private readonly TimeSpan _retryInterval;
@@ -56,7 +58,9 @@ public sealed class TelemetryListener
 
         _endpoint = new IPEndPoint(options.ListenOnNetwork ? IPAddress.Any : IPAddress.Loopback, options.Port);
         _port = options.Port;
-        _router = new PacketRouter(parsers, _counters, RaiseReadFailed);
+        IFormatParser[] supportedParsers = [.. parsers];
+        _router = new PacketRouter(supportedParsers, _counters, RaiseReadFailed);
+        _sessions = new SessionTracker(supportedParsers);
         _retryInterval = retryInterval;
         _receive = receive;
         _backlog = Channel.CreateBounded<ReceivedPacket>(
@@ -88,23 +92,28 @@ public sealed class TelemetryListener
 
         try
         {
-            using UdpReceiveLoop receiveLoop = new(_endpoint, _backlog.Writer, _counters, _retryInterval, _receive, Report);
+            using UdpReceiveLoop receiveLoop = new(_endpoint, _backlog.Writer, recording: null, _sessions, _counters, _retryInterval, _receive, Report);
             receiveLoop.Start();
 
-            while (await TryWaitForPacketsAsync(cancellationToken))
+            await foreach (SessionUpdate update in _router.RouteAllAsync(ReadBacklogAsync(cancellationToken)))
             {
-                while (!cancellationToken.IsCancellationRequested && _backlog.Reader.TryRead(out ReceivedPacket packet))
-                {
-                    if (_router.Route(packet.Data.Span) is SessionUpdate update)
-                    {
-                        yield return update;
-                    }
-                }
+                yield return update;
             }
         }
         finally
         {
             ChangeState(TelemetryListenerState.Stopped, error: null);
+        }
+    }
+
+    private async IAsyncEnumerable<ReceivedPacket> ReadBacklogAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        while (await TryWaitForPacketsAsync(cancellationToken))
+        {
+            while (!cancellationToken.IsCancellationRequested && _backlog.Reader.TryRead(out ReceivedPacket packet))
+            {
+                yield return packet;
+            }
         }
     }
 

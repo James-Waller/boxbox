@@ -101,7 +101,7 @@ public sealed class LiveLoopTests
         Send(listener, SpecPacketBuilder.BuildLapData(header, [new() { CarPosition = 2, CurrentLapNum = 5 }, new() { CarPosition = 1, CurrentLapNum = 6 }]));
         await WaitUntilAsync(() => store.Current?.Cars.Length > 0);
         Send(listener, SpecPacketBuilder.BuildParticipants(header, numActiveCars: 2, [new() { Name = "Alex Testdriver", TeamId = 3 }, new() { Name = "Sam Placeholder", TeamId = 8 }]));
-        await WaitUntilAsync(() => store.Current?.Cars[1].Driver is not null);
+        await WaitUntilAsync(() => store.Current?.Cars is [_, { Driver: not null }, ..]);
 
         Session session = store.Current!;
         Assert.Equal(LiveSessionUid, session.SessionId);
@@ -123,7 +123,7 @@ public sealed class LiveLoopTests
 
         Send(listener, wrongSize);
         Send(listener, SpecPacketBuilder.BuildLapData(header, [new() { PitStatus = 9, CarPosition = 7 }]));
-        await WaitUntilAsync(() => store.Current?.Cars[0].Position == 7);
+        await WaitUntilAsync(() => store.Current?.Cars is [{ Position: 7 }, ..]);
         using HttpClient client = factory.CreateClient();
 
         JsonElement health = await HealthEndpoint.GetAsync(client);
@@ -147,7 +147,7 @@ public sealed class LiveLoopTests
             logs.CreateLogger<LiveLoopService>());
         Driver driver = new("Alex Testdriver", null, null, null, IsAiControlled: false, IsTelemetryVisible: true);
 
-        await liveLoop.ApplyUpdatesAsync(YieldEachAsync(new FailingUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
+        await liveLoop.ApplyUpdatesAsync(YieldEachAsync(new SessionStartedUpdate(LiveSessionUid), new FailingUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
 
         Assert.Equal(1, liveLoop.ApplyFailedCount);
         Assert.Same(driver, store.Current?.Cars[0].Driver);
@@ -170,7 +170,7 @@ public sealed class LiveLoopTests
         Send(listener, wrongSize);
         Send(listener, SpecPacketBuilder.BuildParticipants(header, numActiveCars: 30, [new() { Name = Name }]));
         Send(listener, SpecPacketBuilder.BuildLapData(header, [new() { ResultStatus = 9 }]));
-        await WaitUntilAsync(() => store.Current?.Cars[0] is { Driver: not null, CurrentLap: not null });
+        await WaitUntilAsync(() => store.Current?.Cars is [{ Driver: not null, CurrentLap: not null }, ..]);
 
         Assert.Contains(factory.Logs.Entries, entry => entry.Category == typeof(FailureLog).FullName);
         Assert.DoesNotContain(factory.Logs.Entries, entry => $"{entry.Message} {entry.Exception}".Contains(Name, StringComparison.Ordinal));

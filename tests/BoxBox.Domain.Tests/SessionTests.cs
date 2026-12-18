@@ -132,6 +132,17 @@ public sealed class SessionTests
     }
 
     [Fact]
+    public void SessionStartedReplacesTheSessionItIsAppliedTo()
+    {
+        Session session = Session.Start(SessionId).Apply(Drivers(s_driver));
+
+        Session started = session.Apply(new SessionStartedUpdate(SessionId + 1));
+
+        Assert.Equal(SessionId + 1, started.SessionId);
+        Assert.Empty(started.Cars);
+    }
+
+    [Fact]
     public void UpdateAppliesItself()
     {
         Session session = Session.Start(SessionId);

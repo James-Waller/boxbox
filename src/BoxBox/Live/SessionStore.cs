@@ -13,11 +13,13 @@ internal sealed class SessionStore
     {
         ArgumentNullException.ThrowIfNull(update);
 
-        Session? current = Current;
-        Session session = current is not null && current.SessionId == update.SessionId
-            ? current
-            : Session.Start(update.SessionId);
+        Session session = (Current, update) switch
+        {
+            (Session current, _) => current.Apply(update),
+            (null, SessionStartedUpdate started) => Session.Start(started.SessionId),
+            (null, _) => throw new InvalidOperationException($"A {update.GetType().Name} arrived before any session started"),
+        };
 
-        Volatile.Write(ref _current, session.Apply(update));
+        Volatile.Write(ref _current, session);
     }
 }

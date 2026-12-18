@@ -19,6 +19,10 @@ internal sealed class UdpReceiveLoop : IDisposable
 
     private readonly ChannelWriter<ReceivedPacket> _packets;
 
+    private readonly ChannelWriter<ReceivedPacket>? _recording;
+
+    private readonly SessionTracker _sessions;
+
     private readonly PacketCounters _counters;
 
     private readonly TimeSpan _retryInterval;
@@ -38,6 +42,8 @@ internal sealed class UdpReceiveLoop : IDisposable
     public UdpReceiveLoop(
         IPEndPoint endpoint,
         ChannelWriter<ReceivedPacket> packets,
+        ChannelWriter<ReceivedPacket>? recording,
+        SessionTracker sessions,
         PacketCounters counters,
         TimeSpan retryInterval,
         ReceiveDatagram receive,
@@ -45,6 +51,8 @@ internal sealed class UdpReceiveLoop : IDisposable
     {
         _endpoint = endpoint;
         _packets = packets;
+        _recording = recording;
+        _sessions = sessions;
         _counters = counters;
         _retryInterval = retryInterval;
         _receive = receive;
@@ -198,7 +206,9 @@ internal sealed class UdpReceiveLoop : IDisposable
 
             long stopwatchTimestamp = Stopwatch.GetTimestamp();
             _counters.IncrementReceivedCount();
-            _packets.TryWrite(new ReceivedPacket(datagram.ToArray(), stopwatchTimestamp));
+            ReceivedPacket packet = new(datagram.ToArray(), stopwatchTimestamp, _sessions.Track(datagram));
+            _packets.TryWrite(packet);
+            _recording?.TryWrite(packet);
         }
     }
 

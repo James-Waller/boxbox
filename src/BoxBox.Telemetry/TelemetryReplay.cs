@@ -23,7 +23,7 @@ public sealed class TelemetryReplay : IDisposable
         }
     }
 
-    public async IAsyncEnumerable<SessionUpdate> ReadUpdatesAsync(ReplayPace pace, [EnumeratorCancellation] CancellationToken cancellationToken)
+    internal async IAsyncEnumerable<SessionUpdate> ReadUpdatesAsync(ReplayPace pace, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         IFormatParser[] parsers = PacketFormats.CreateSupportedParsers();
         PacketRouter router = new(parsers, new PacketCounters(), static _ => { });

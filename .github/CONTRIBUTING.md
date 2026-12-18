@@ -65,9 +65,8 @@ dotnet run --project tools/BoxBox.Play -- "<recording folder>"
 
 - BoxBox records each session in a folder of its own under `BoxBox/Recordings` in the local application data folder, such as `%LocalAppData%\BoxBox\Recordings` on Windows.
 - The recording plays once, then the tool exits. Add `--port <port>` when BoxBox listens on a port other than 20777.
-- Names come from the folder's `identity.bbrec`. Without it, names are empty and the view shows its placeholder.
+- Names come from the folder's `identity.bbrec`. Without it, names are empty.
 - BoxBox records the played session again, like any race.
-- The app never references the tool, and the installer never includes it.
 
 ### Icons
 

@@ -42,7 +42,9 @@ internal sealed class RunningListener : IAsyncDisposable
         bool listenOnNetwork = false,
         int port = 0,
         int backlogCapacity = TelemetryListener.DefaultBacklogCapacity,
-        TimeSpan? retryInterval = null)
+        TimeSpan? retryInterval = null,
+        OpenRecording? openRecording = null,
+        int recordingBacklogCapacity = TelemetryListener.DefaultBacklogCapacity)
     {
         RecordingParser parser = new();
         ReceiveFaults faults = new();
@@ -52,14 +54,20 @@ internal sealed class RunningListener : IAsyncDisposable
             [parser],
             backlogCapacity,
             retryInterval ?? TimeSpan.FromMilliseconds(50),
-            faults.Receive);
+            faults.Receive,
+            openRecording,
+            recordingBacklogCapacity);
 
         return new(listener, parser, faults);
     }
 
-    public static async Task<RunningListener> StartListeningAsync(bool listenOnNetwork = false, int backlogCapacity = TelemetryListener.DefaultBacklogCapacity)
+    public static async Task<RunningListener> StartListeningAsync(
+        bool listenOnNetwork = false,
+        int backlogCapacity = TelemetryListener.DefaultBacklogCapacity,
+        OpenRecording? openRecording = null,
+        int recordingBacklogCapacity = TelemetryListener.DefaultBacklogCapacity)
     {
-        RunningListener running = Start(listenOnNetwork, backlogCapacity: backlogCapacity);
+        RunningListener running = Start(listenOnNetwork, backlogCapacity: backlogCapacity, openRecording: openRecording, recordingBacklogCapacity: recordingBacklogCapacity);
         await Wait.UntilAsync(() => running.Listener.State == TelemetryListenerState.Listening);
         return running;
     }

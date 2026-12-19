@@ -15,21 +15,23 @@ export interface Mode {
 export const driving: Mode = {
   path: "/driving",
   title: "Driving",
-  summary: "Glanceable live data for the driver, with alerts.",
+  summary:
+    "New information and tactics for the driver, as notifications. Coming last, once the Pit wall has it.",
   icon: SteeringWheelIcon,
 }
 
 export const pitWall: Mode = {
   path: "/pit-wall",
   title: "Pit Wall",
-  summary: "Everything live, for whoever sits beside the driver.",
+  summary:
+    "For a race engineer making quick decisions without watching the game.",
   icon: HeadsetIcon,
 }
 
 export const factory: Mode = {
   path: "/factory",
   title: "Factory",
-  summary: "History and lap review, after the race.",
+  summary: "Full analysis of past races, for finding time.",
   icon: FactoryIcon,
 }
 

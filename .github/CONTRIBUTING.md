@@ -37,6 +37,7 @@ npm run build
 ```
 
 - The app serves the built client, so run `npm run build` before starting the app to see it.
+- `npm run types` regenerates [live-message.ts](../web/src/lib/live-message.ts), the web client's types for what the app's live hub sends, from the C# types through [BoxBox.Schema](../tools/BoxBox.Schema). Run it after changing anything the hub sends, and commit the result: CI fails if it's out of date. It needs the .NET SDK too.
 - `npm run dev` starts a dev server with hot reload. It forwards `/api` and `/health` to the app, so start the app in a second terminal.
 
 ### Installer

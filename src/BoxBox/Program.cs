@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using BoxBox.Browser;
 using BoxBox.Feed;
 using BoxBox.Health;
@@ -30,8 +28,7 @@ builder.Services.AddHostedService(services => services.GetRequiredService<LiveLo
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LiveFeed>();
 builder.Services.AddHostedService(services => services.GetRequiredService<LiveFeed>());
-builder.Services.AddSignalR()
-    .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+builder.Services.AddSignalR().AddJsonProtocol(LiveJson.Configure);
 
 builder.Services.AddHealthChecks().AddCheck<TelemetryHealthCheck>("telemetry");
 

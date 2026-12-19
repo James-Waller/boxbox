@@ -6,15 +6,15 @@ using BoxBox.Telemetry.Receiving;
 using BoxBox.Telemetry.Recording;
 using BoxBox.Telemetry.Routing;
 
-namespace BoxBox.Telemetry.Replaying;
+namespace BoxBox.Telemetry;
 
-internal sealed class TelemetryReplay : IDisposable
+public sealed class TelemetryReplay : IDisposable
 {
     private readonly RecordingReader _reader;
 
     private readonly ParserLookup _parsers = new(PacketFormats.CreateSupportedParsers());
 
-    public TelemetryReplay(Stream telemetry, Stream? identity) => _reader = RecordingReader.Open(telemetry, identity);
+    internal TelemetryReplay(Stream telemetry, Stream? identity) => _reader = RecordingReader.Open(telemetry, identity);
 
     public bool HasNames => _reader.HasIdentity;
 
@@ -45,7 +45,7 @@ internal sealed class TelemetryReplay : IDisposable
         }
     }
 
-    public IAsyncEnumerable<SessionChange> ReadChangesAsync(ReplayPace pace, CancellationToken cancellationToken) =>
+    internal IAsyncEnumerable<SessionChange> ReadChangesAsync(ReplayPace pace, CancellationToken cancellationToken) =>
         new PacketRouter(_parsers, static _ => { }).RouteAllAsync(StampSessionsAsync(ReadPacedAsync(pace, cancellationToken)));
 
     public void Dispose() => _reader.Dispose();

@@ -3,8 +3,6 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using BoxBox.Telemetry;
-using BoxBox.Telemetry.Recording;
-using BoxBox.Telemetry.Replaying;
 
 const string Usage = "Usage: dotnet run --project tools/BoxBox.Play -- <recording folder> [--port <port>]";
 
@@ -38,7 +36,7 @@ try
 }
 catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
 {
-    Console.Error.WriteLine($"{folder} has no {RecordingFileNames.Telemetry}, so it isn't a BoxBox recording");
+    Console.Error.WriteLine($"{folder} isn't a BoxBox recording: {exception.Message}");
     return 1;
 }
 catch (InvalidDataException exception)

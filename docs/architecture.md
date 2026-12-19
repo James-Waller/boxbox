@@ -54,7 +54,7 @@ Each parser maps a packet to a domain update. Telemetry emits those updates, wit
 
 Telemetry's public entry is `TelemetryListener`, built from internal parts that each do one job: a receiver, the recorder and a router that turns packets into session changes.
 
-Development tools sit in `tools/`, apart from the app. `BoxBox.Play` plays a recording into BoxBox and references only Telemetry, reaching its internal replay through `InternalsVisibleTo`. The app never references a tool, and the installer never includes one.
+Development tools sit in `tools/`, apart from the app. `BoxBox.Play` plays a recording into BoxBox and references only Telemetry, using its public replay. The app never references a tool, and the installer never includes one.
 
 **Why**:
 

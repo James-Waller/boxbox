@@ -7,7 +7,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="BoxBox.Telemetry.Tests" />
     <InternalsVisibleTo Include="BoxBox.Tests" />
-    <InternalsVisibleTo Include="BoxBox.Play" />
   </ItemGroup>
 
 </Project>

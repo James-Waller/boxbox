@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using BoxBox.Domain.Changes;
 using BoxBox.Domain.Updates;
-using BoxBox.Telemetry.Replaying;
 using BoxBox.Telemetry.Testing;
 using BoxBox.Telemetry.Tests.Support;
 using Xunit;

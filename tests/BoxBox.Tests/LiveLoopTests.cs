@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
+using BoxBox.Domain.Changes;
 using BoxBox.Domain.Models;
 using BoxBox.Domain.Updates;
 using BoxBox.Live;
@@ -10,6 +11,7 @@ using BoxBox.Telemetry.Testing;
 using BoxBox.Tests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -149,13 +151,25 @@ public sealed class LiveLoopTests
             logs.CreateLogger<LiveLoopService>());
         Driver driver = new("Alex Testdriver", null, null, null, IsAiControlled: false, IsTelemetryVisible: true);
 
-        await liveLoop.ApplyUpdatesAsync(YieldEachAsync(new SessionStartedUpdate(LiveSessionUid), new FailingUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
+        await liveLoop.ApplyChangesAsync(YieldEachAsync(new SessionStart(LiveSessionUid), new FailingUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
 
         Assert.Equal(1, liveLoop.ApplyFailedCount);
         Assert.Same(driver, store.Current?.Cars[0].Driver);
         LogEntry entry = Assert.Single(logs.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
         Assert.Contains(nameof(FailingUpdate), entry.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TelemetryListenerStartsBeforeTheLiveLoopAndStopsAfterIt()
+    {
+        using IsolatedAppFactory factory = new();
+
+        IHostedService[] hostedServices = [.. factory.Services.GetServices<IHostedService>()];
+
+        Assert.True(
+            Array.FindIndex(hostedServices, service => service is TelemetryListenerService) < Array.FindIndex(hostedServices, service => service is LiveLoopService),
+            "Hosted services start in the order they're registered and stop in reverse, so the listener must be registered first");
     }
 
     [Fact]
@@ -191,12 +205,12 @@ public sealed class LiveLoopTests
         sender.SendTo(packet, new IPEndPoint(IPAddress.Loopback, listener.Port));
     }
 
-    private static async IAsyncEnumerable<SessionUpdate> YieldEachAsync(params SessionUpdate[] updates)
+    private static async IAsyncEnumerable<SessionChange> YieldEachAsync(params SessionChange[] changes)
     {
-        foreach (SessionUpdate update in updates)
+        foreach (SessionChange change in changes)
         {
             await Task.Yield();
-            yield return update;
+            yield return change;
         }
     }
 

@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
-using BoxBox.Domain.Updates;
+using BoxBox.Domain.Changes;
+using BoxBox.Telemetry.Listening;
+using BoxBox.Telemetry.Recording;
 using BoxBox.Telemetry.Testing;
 using BoxBox.Telemetry.Tests.Support;
 using Xunit;
@@ -22,7 +24,7 @@ public sealed class SessionRecorderTests
         await using (RunningListener running = await RunningListener.StartListeningAsync(backlogCapacity: 2, openRecording: recordings.Open))
         {
             running.Parser.Hold();
-            SendAll(running, packets);
+            running.SendAllToLoopback(packets);
             await Wait.UntilAsync(() => running.Listener.Counts.Received == packets.Length);
             Assert.True(running.Listener.Counts.Dropped > 0);
         }
@@ -36,26 +38,61 @@ public sealed class SessionRecorderTests
         MemoryRecordings recordings = new();
         byte[] first = Packet(FirstSessionUid, 0);
         byte[][] second = [.. Enumerable.Range(1, 4).Select(frame => Packet(SecondSessionUid, frame))];
-        IReadOnlyList<SessionUpdate> updates;
+        IReadOnlyList<SessionChange> changes;
 
         await using (RunningListener running = await RunningListener.StartListeningAsync(backlogCapacity: 2, openRecording: recordings.Open))
         {
             running.Parser.Hold();
             running.SendToLoopback(first);
             await Wait.UntilAsync(() => running.Parser.Packets.Count == 1);
-            SendAll(running, second);
+            running.SendAllToLoopback(second);
             await Wait.UntilAsync(() => running.Listener.Counts.Received == 5);
             running.Parser.Release();
-            await Wait.UntilAsync(() => running.Updates.Count == 5);
-            updates = running.Updates;
+            await Wait.UntilAsync(() => running.Changes.Count == 5);
+            changes = running.Changes;
             Assert.Equal(2, running.Listener.Counts.Dropped);
         }
 
-        Assert.Equal([new SessionStartedUpdate(FirstSessionUid), new SessionStartedUpdate(SecondSessionUid)], updates.OfType<SessionStartedUpdate>());
+        Assert.Equal([new SessionStart(FirstSessionUid), new SessionStart(SecondSessionUid)], changes.Select(change => change.Value).OfType<SessionStart>());
         IReadOnlyList<RecordingFiles> files = recordings.TakeFiles();
         Assert.Equal(2, files.Count);
         Assert.Equal([first], await files[0].ReadPacketDataAsync());
         Assert.Equal(second, await files[1].ReadPacketDataAsync());
+    }
+
+    [Fact]
+    public async Task EveryPacketIsRecordedWhileNothingReadsTheChangesAsync()
+    {
+        MemoryRecordings recordings = new();
+        byte[][] packets = [.. Enumerable.Range(0, 20).Select(frame => Packet(FirstSessionUid, frame))];
+
+        await using (RunningListener running = await RunningListener.StartListeningAsync(openRecording: recordings.Open, readsChanges: false))
+        {
+            running.SendAllToLoopback(packets);
+            await Wait.UntilAsync(() => running.Listener.Counts.Received == packets.Length);
+        }
+
+        Assert.Equal(packets, await Assert.Single(recordings.TakeFiles()).ReadPacketDataAsync());
+    }
+
+    [Fact]
+    public async Task IdleRecordingIsClosedAndTheSameSessionCarryingOnStartsANewOneAsync()
+    {
+        MemoryRecordings recordings = new();
+        byte[] beforeThePause = Packet(FirstSessionUid, 0);
+        byte[] afterThePause = Packet(FirstSessionUid, 1);
+
+        await using (RunningListener running = await RunningListener.StartListeningAsync(openRecording: recordings.Open, recordingIdleTimeout: TimeSpan.FromMilliseconds(200)))
+        {
+            running.SendToLoopback(beforeThePause);
+            await Wait.UntilAsync(() => recordings.ClosedCount == 1);
+            running.SendToLoopback(afterThePause);
+            await Wait.UntilAsync(() => recordings.OpenedCount == 2);
+        }
+
+        IReadOnlyList<RecordingFiles> files = recordings.TakeFiles();
+        Assert.Equal([beforeThePause], await files[0].ReadPacketDataAsync());
+        Assert.Equal([afterThePause], await files[1].ReadPacketDataAsync());
     }
 
     [Fact]
@@ -68,7 +105,7 @@ public sealed class SessionRecorderTests
 
         await using (RunningListener running = await RunningListener.StartListeningAsync(openRecording: recordings.Open))
         {
-            SendAll(running, [tooShort, unsupported, session, tooShort, unsupported]);
+            running.SendAllToLoopback([tooShort, unsupported, session, tooShort, unsupported]);
             await Wait.UntilAsync(() => running.Listener.Counts.Received == 5);
         }
 
@@ -85,16 +122,17 @@ public sealed class SessionRecorderTests
         MemoryRecordings recordings = new();
         byte[] packet = Packet(FirstSessionUid, 0);
         StubParser failingParser = new(_ => throw new InvalidOperationException("The parser failed"));
-        TelemetryListener listener = new(new() { Port = 0 }, [failingParser], TelemetryListener.DefaultBacklogCapacity, TimeSpan.FromMilliseconds(50), static (socket, buffer) => buffer[..socket.Receive(buffer)], recordings.Open);
+        TelemetryListener listener = new(new() { Port = 0 }, recordings.Open, new TelemetryListenerSettings { Parsers = [failingParser] });
 
-        using (CancellationTokenSource stopSource = new())
+        await using (listener)
         {
-            Task reading = ReadAllAsync(listener, stopSource.Token);
+            listener.Start();
+            Task reading = ReadAllAsync(listener, TestContext.Current.CancellationToken);
             await Wait.UntilAsync(() => listener.State == TelemetryListenerState.Listening);
             using Socket sender = Network.CreateSender();
             sender.SendTo(packet, new IPEndPoint(IPAddress.Loopback, listener.Port));
             await Wait.UntilAsync(() => listener.Counts.ParserError == 1);
-            await stopSource.CancelAsync();
+            await listener.DisposeAsync();
             await reading.WaitAsync(Wait.Patience, TestContext.Current.CancellationToken);
         }
 
@@ -110,7 +148,7 @@ public sealed class SessionRecorderTests
 
         await using RunningListener running = await RunningListener.StartListeningAsync(openRecording: recordings.Open, recordingBacklogCapacity: 4);
 
-        SendAll(running, packets);
+        running.SendAllToLoopback(packets);
 
         await Wait.UntilAsync(() => running.Parser.Packets.Count == packets.Length);
         await Wait.UntilAsync(() => running.Listener.Counts.RecordingDropped > 0);
@@ -128,7 +166,7 @@ public sealed class SessionRecorderTests
 
         await using (RunningListener running = await RunningListener.StartListeningAsync(openRecording: OpenAfterAFailure))
         {
-            SendAll(running, [Packet(FirstSessionUid, 0), Packet(FirstSessionUid, 1), second]);
+            running.SendAllToLoopback([Packet(FirstSessionUid, 0), Packet(FirstSessionUid, 1), second]);
             await Wait.UntilAsync(() => running.Parser.Packets.Count == 3);
             await Wait.UntilAsync(() => running.Listener.Counts.RecordingFailed == 2);
         }
@@ -146,7 +184,7 @@ public sealed class SessionRecorderTests
 
         await using RunningListener running = await RunningListener.StartListeningAsync(openRecording: recordings.Open);
 
-        SendAll(running, packets);
+        running.SendAllToLoopback(packets);
 
         await Wait.UntilAsync(() => running.Parser.Packets.Count == packets.Length);
         await Wait.UntilAsync(() => running.Listener.Counts.RecordingFailed > 0);
@@ -163,17 +201,9 @@ public sealed class SessionRecorderTests
         return packet;
     }
 
-    private static void SendAll(RunningListener running, IEnumerable<byte[]> packets)
-    {
-        foreach (byte[] packet in packets)
-        {
-            running.SendToLoopback(packet);
-        }
-    }
-
     private static async Task ReadAllAsync(TelemetryListener listener, CancellationToken cancellationToken)
     {
-        await foreach (SessionUpdate _ in listener.ReadUpdatesAsync(cancellationToken))
+        await foreach (SessionChange _ in listener.ReadChangesAsync(cancellationToken))
         {
         }
     }

@@ -1,6 +1,6 @@
-using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace BoxBox.Telemetry.Recording;
 
@@ -18,15 +18,8 @@ internal sealed class RecordingReader : IDisposable
 
     private bool _hasReadEveryIdentityPatch;
 
-    public RecordingReader(Stream telemetry, Stream? identity)
+    private RecordingReader(Stream telemetry, Stream? identity)
     {
-        RecordingHeader telemetryHeader = ReadHeader(telemetry, RecordingKind.Telemetry);
-
-        if (identity is not null && ReadHeader(identity, RecordingKind.Identity).RecordingId != telemetryHeader.RecordingId)
-        {
-            throw new InvalidDataException("The identity file belongs to another recording");
-        }
-
         _telemetryFile = telemetry;
         _telemetry = new ZstandardStream(telemetry, CompressionMode.Decompress, leaveOpen: true);
         _identityFile = identity;
@@ -34,14 +27,36 @@ internal sealed class RecordingReader : IDisposable
         _hasReadEveryIdentityPatch = identity is null;
     }
 
+    public bool HasIdentity => _identity is not null;
+
+    public static RecordingReader Open(Stream telemetry, Stream? identity)
+    {
+        ArgumentNullException.ThrowIfNull(telemetry);
+
+        try
+        {
+            RecordingFileHeader telemetryHeader = ReadHeader(telemetry, RecordingKind.Telemetry);
+
+            if (identity is not null && ReadHeader(identity, RecordingKind.Identity).RecordingId != telemetryHeader.RecordingId)
+            {
+                throw new InvalidDataException("The identity file belongs to another recording");
+            }
+
+            return new RecordingReader(telemetry, identity);
+        }
+        catch
+        {
+            telemetry.Dispose();
+            identity?.Dispose();
+            throw;
+        }
+    }
+
     public async IAsyncEnumerable<RecordedPacket> ReadPacketsAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        byte[] fields = new byte[RecordFields.PacketSizeBytes];
-
-        for (uint packetOrdinal = 0; await TryReadExactlyAsync(_telemetryFile, _telemetry, fields, cancellationToken); packetOrdinal++)
+        for (uint packetOrdinal = 0; await TryReadLayoutAsync<PacketRecordHeader>(_telemetryFile, _telemetry, cancellationToken) is PacketRecordHeader header; packetOrdinal++)
         {
-            TimeSpan elapsed = TimeSpan.FromTicks(BinaryPrimitives.ReadInt64LittleEndian(fields));
-            byte[] packet = new byte[BinaryPrimitives.ReadUInt16LittleEndian(fields.AsSpan(sizeof(long)))];
+            byte[] packet = new byte[header.PacketSizeBytes];
 
             if (!await TryReadExactlyAsync(_telemetryFile, _telemetry, packet, cancellationToken))
             {
@@ -49,26 +64,39 @@ internal sealed class RecordingReader : IDisposable
             }
 
             await RestoreIdentityAsync(packetOrdinal, packet, cancellationToken);
-            yield return new RecordedPacket(elapsed, packet);
+            yield return new RecordedPacket(header.Elapsed, packet);
         }
     }
 
     public void Dispose()
     {
-        _telemetry.Dispose();
-        _identity?.Dispose();
+        try
+        {
+            _telemetry.Dispose();
+            _identity?.Dispose();
+        }
+        finally
+        {
+            _telemetryFile.Dispose();
+            _identityFile?.Dispose();
+        }
     }
 
-    private static RecordingHeader ReadHeader(Stream file, RecordingKind kind)
+    private static RecordingFileHeader ReadHeader(Stream file, RecordingKind kind)
     {
-        ArgumentNullException.ThrowIfNull(file);
-
         if (!file.CanSeek)
         {
             throw new ArgumentException("Replay reads a recording from a stream that can seek, so it can tell a recording that was cut off from a damaged one", nameof(file));
         }
 
-        return RecordingHeader.ReadFrom(file, kind);
+        return RecordingFileHeader.ReadFrom(file, kind);
+    }
+
+    private static async ValueTask<T?> TryReadLayoutAsync<T>(Stream file, ZstandardStream decompressed, CancellationToken cancellationToken)
+        where T : unmanaged
+    {
+        byte[] bytes = new byte[Unsafe.SizeOf<T>()];
+        return await TryReadExactlyAsync(file, decompressed, bytes, cancellationToken) ? MemoryMarshal.Read<T>(bytes) : null;
     }
 
     private static async ValueTask<bool> TryReadExactlyAsync(Stream file, ZstandardStream decompressed, Memory<byte> buffer, CancellationToken cancellationToken)
@@ -105,28 +133,26 @@ internal sealed class RecordingReader : IDisposable
 
     private async ValueTask<IdentityPatch?> TryPeekIdentityPatchAsync(CancellationToken cancellationToken)
     {
-        if (_nextIdentityPatch is not null || _hasReadEveryIdentityPatch)
+        if (_nextIdentityPatch is null && !_hasReadEveryIdentityPatch)
         {
-            return _nextIdentityPatch;
+            _nextIdentityPatch = await TryReadIdentityPatchAsync(_identityFile!, _identity!, cancellationToken);
+            _hasReadEveryIdentityPatch = _nextIdentityPatch is null;
         }
 
-        byte[] fields = new byte[RecordFields.IdentityPatchSizeBytes];
+        return _nextIdentityPatch;
+    }
 
-        if (await TryReadExactlyAsync(_identityFile!, _identity!, fields, cancellationToken))
+    private static async ValueTask<IdentityPatch?> TryReadIdentityPatchAsync(Stream file, ZstandardStream decompressed, CancellationToken cancellationToken)
+    {
+        if (await TryReadLayoutAsync<IdentityPatchHeader>(file, decompressed, cancellationToken) is not IdentityPatchHeader header)
         {
-            byte[] data = new byte[BinaryPrimitives.ReadUInt16LittleEndian(fields.AsSpan(sizeof(uint) + sizeof(ushort)))];
-
-            if (await TryReadExactlyAsync(_identityFile!, _identity!, data, cancellationToken))
-            {
-                _nextIdentityPatch = new IdentityPatch(
-                    BinaryPrimitives.ReadUInt32LittleEndian(fields),
-                    BinaryPrimitives.ReadUInt16LittleEndian(fields.AsSpan(sizeof(uint))),
-                    data);
-                return _nextIdentityPatch;
-            }
+            return null;
         }
 
-        _hasReadEveryIdentityPatch = true;
-        return null;
+        byte[] identity = new byte[header.IdentitySizeBytes];
+
+        return await TryReadExactlyAsync(file, decompressed, identity, cancellationToken)
+            ? new IdentityPatch(header.PacketOrdinal, header.Offset, identity)
+            : null;
     }
 }

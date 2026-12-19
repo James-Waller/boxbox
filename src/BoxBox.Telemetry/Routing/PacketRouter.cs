@@ -1,35 +1,37 @@
-using System.Buffers.Binary;
+using BoxBox.Domain.Changes;
 using BoxBox.Domain.Updates;
-using BoxBox.Telemetry.Counting;
 using BoxBox.Telemetry.Receiving;
 
 namespace BoxBox.Telemetry.Routing;
 
-internal sealed class PacketRouter
+internal sealed class PacketRouter(ParserLookup parsers, ReportReadFailure report)
 {
-    private readonly Dictionary<ushort, IFormatParser> _parsersByFormat;
+    private long _parsedCount;
 
-    private readonly PacketCounters _counters;
+    private long _tooShortCount;
 
-    private readonly ReportReadFailure _report;
+    private long _unsupportedFormatCount;
 
-    public PacketRouter(IEnumerable<IFormatParser> parsers, PacketCounters counters, ReportReadFailure report)
-    {
-        _parsersByFormat = parsers.ToDictionary(parser => parser.PacketFormat);
-        _counters = counters;
-        _report = report;
-    }
+    private long _wrongSizeCount;
 
-    public async IAsyncEnumerable<SessionUpdate> RouteAllAsync(IAsyncEnumerable<ReceivedPacket> packets)
+    private long _unknownValueCount;
+
+    private long _parserErrorCount;
+
+    public long ParsedCount => Interlocked.Read(ref _parsedCount);
+
+    public long GetFailureCount(ReadFailure failure) => Interlocked.Read(ref FindFailureCount(failure));
+
+    public async IAsyncEnumerable<SessionChange> RouteAllAsync(IAsyncEnumerable<ReceivedPacket> packets)
     {
         long sessionNumber = 0;
 
         await foreach (ReceivedPacket packet in packets)
         {
-            if (packet.Session.Number != sessionNumber)
+            if (packet.SessionStamp.Number != sessionNumber)
             {
-                sessionNumber = packet.Session.Number;
-                yield return new SessionStartedUpdate(packet.Session.SessionId);
+                sessionNumber = packet.SessionStamp.Number;
+                yield return new SessionStart(packet.SessionStamp.SessionId);
             }
 
             if (Route(packet.Data.Span) is SessionUpdate update)
@@ -41,23 +43,13 @@ internal sealed class PacketRouter
 
     public SessionUpdate? Route(ReadOnlySpan<byte> packet)
     {
-        if (packet.Length < sizeof(ushort))
+        if (!parsers.TryFindParser(packet, out IFormatParser? parser, out ReadFailure failure))
         {
-            Fail(new(ReadFailure.TooShort) { PacketSizeBytes = packet.Length });
-            return null;
-        }
-
-        ushort packetFormat = BinaryPrimitives.ReadUInt16LittleEndian(packet);
-
-        if (!_parsersByFormat.TryGetValue(packetFormat, out IFormatParser? parser))
-        {
-            Fail(new(ReadFailure.UnsupportedFormat) { PacketFormat = packetFormat });
-            return null;
-        }
-
-        if (packet.Length < parser.HeaderSizeBytes)
-        {
-            Fail(new(ReadFailure.TooShort) { PacketFormat = packetFormat, PacketSizeBytes = packet.Length });
+            Fail(new(failure)
+            {
+                PacketFormat = ParserLookup.ReadPacketFormat(packet),
+                PacketSizeBytes = failure == ReadFailure.TooShort ? packet.Length : null,
+            });
             return null;
         }
 
@@ -69,13 +61,13 @@ internal sealed class PacketRouter
         }
         catch (Exception exception)
         {
-            Fail(new(ReadFailure.ParserError) { PacketFormat = packetFormat, Error = exception });
+            Fail(new(ReadFailure.ParserError) { PacketFormat = parser.PacketFormat, Error = exception });
             return null;
         }
 
         if (update is not null)
         {
-            _counters.IncrementParsedCount();
+            Interlocked.Increment(ref _parsedCount);
         }
 
         return update;
@@ -83,7 +75,26 @@ internal sealed class PacketRouter
 
     private void Fail(ReadFailedEventArgs failure)
     {
-        _counters.IncrementFailureCount(failure.Failure);
-        _report(failure);
+        Interlocked.Increment(ref FindFailureCount(failure.Failure));
+        report(failure);
+    }
+
+    private ref long FindFailureCount(ReadFailure failure)
+    {
+        switch (failure)
+        {
+            case ReadFailure.TooShort:
+                return ref _tooShortCount;
+            case ReadFailure.UnsupportedFormat:
+                return ref _unsupportedFormatCount;
+            case ReadFailure.WrongSize:
+                return ref _wrongSizeCount;
+            case ReadFailure.UnknownValue:
+                return ref _unknownValueCount;
+            case ReadFailure.ParserError:
+                return ref _parserErrorCount;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(failure), failure, null);
+        }
     }
 }

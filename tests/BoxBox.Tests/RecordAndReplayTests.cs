@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Sockets;
+using BoxBox.Domain.Changes;
 using BoxBox.Domain.Models;
-using BoxBox.Domain.Updates;
 using BoxBox.Live;
 using BoxBox.Telemetry;
+using BoxBox.Telemetry.Recording;
+using BoxBox.Telemetry.Replaying;
 using BoxBox.Telemetry.Testing;
 using BoxBox.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,20 +59,21 @@ public sealed class RecordAndReplayTests
 
         await WaitUntilAsync(() => store.Current?.Cars is [_, { Driver: not null }, ..]);
         await factory.Services.GetRequiredService<LiveLoopService>().StopAsync(TestContext.Current.CancellationToken);
+        await listener.DisposeAsync();
 
         return store.Current!;
     }
 
     private static async Task<Session> ReplayAsync(string folder, bool withIdentity)
     {
-        await using FileStream telemetry = File.OpenRead(Path.Combine(folder, RecordingFileNames.Telemetry));
-        await using FileStream? identity = withIdentity ? File.OpenRead(Path.Combine(folder, RecordingFileNames.Identity)) : null;
-        using TelemetryReplay replay = new(telemetry, identity);
+        using TelemetryReplay replay = withIdentity
+            ? TelemetryReplay.Open(folder)
+            : new TelemetryReplay(File.OpenRead(Path.Combine(folder, RecordingFileNames.Telemetry)), null);
         SessionStore store = new();
 
-        await foreach (SessionUpdate update in replay.ReadUpdatesAsync(ReplayPace.AsFastAsPossible, TestContext.Current.CancellationToken))
+        await foreach (SessionChange change in replay.ReadChangesAsync(ReplayPace.AsFastAsPossible, TestContext.Current.CancellationToken))
         {
-            store.Apply(update);
+            store.Apply(change);
         }
 
         return store.Current!;

@@ -3,21 +3,14 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using BoxBox.Telemetry;
+using BoxBox.Telemetry.Recording;
+using BoxBox.Telemetry.Replaying;
 
 const string Usage = "Usage: dotnet run --project tools/BoxBox.Play -- <recording folder> [--port <port>]";
 
 if (!TryReadArguments(args, out string? folder, out int port))
 {
     Console.Error.WriteLine(Usage);
-    return 1;
-}
-
-string telemetryPath = Path.Combine(folder, RecordingFileNames.Telemetry);
-string identityPath = Path.Combine(folder, RecordingFileNames.Identity);
-
-if (!File.Exists(telemetryPath))
-{
-    Console.Error.WriteLine($"{folder} has no {RecordingFileNames.Telemetry}, so it isn't a BoxBox recording");
     return 1;
 }
 
@@ -28,22 +21,25 @@ Console.CancelKeyPress += (_, cancel) =>
     stopSource.Cancel();
 };
 
-await using FileStream telemetry = File.OpenRead(telemetryPath);
-await using FileStream? identity = File.Exists(identityPath) ? File.OpenRead(identityPath) : null;
 using Socket sender = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
 IPEndPoint boxBox = new(IPAddress.Loopback, port);
 long sentCount = 0;
 
 try
 {
-    using TelemetryReplay replay = new(telemetry, identity);
-    Console.WriteLine($"Playing {folder} {(identity is null ? "without names" : "with names")} to UDP port {port}. Press Ctrl+C to stop");
+    using TelemetryReplay replay = TelemetryReplay.Open(folder);
+    Console.WriteLine($"Playing {folder} {(replay.HasNames ? "with names" : "without names")} to UDP port {port}. Press Ctrl+C to stop");
 
     await foreach (ReadOnlyMemory<byte> packet in replay.ReadPacketsAsync(ReplayPace.Recorded, stopSource.Token))
     {
         await sender.SendToAsync(packet, boxBox, stopSource.Token);
         sentCount++;
     }
+}
+catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+{
+    Console.Error.WriteLine($"{folder} has no {RecordingFileNames.Telemetry}, so it isn't a BoxBox recording");
+    return 1;
 }
 catch (InvalidDataException exception)
 {

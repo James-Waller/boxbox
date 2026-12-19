@@ -1,5 +1,4 @@
 using BoxBox.Recording;
-using BoxBox.Telemetry;
 using Xunit;
 
 namespace BoxBox.Tests;
@@ -16,37 +15,23 @@ public sealed class RecordingFolderTests : IDisposable
         _folder = new RecordingFolder(_root, new FixedTimeProvider(s_startedAtUtc, TimeZoneInfo.CreateCustomTimeZone("UTC+8", TimeSpan.FromHours(8), "UTC+8", "UTC+8")));
 
     [Fact]
-    public void RecordingGetsAFolderNamedForItsLocalStartTimeHoldingBothFiles()
+    public void RecordingGetsAnUnsavedFolderNamedForItsLocalStartTime()
     {
-        OpenAndClose();
+        string folder = _folder.Create();
 
-        string folder = Assert.Single(Directory.GetDirectories(_root));
-        Assert.Equal("2026-12-18 19-30-12", Path.GetFileName(folder));
-        Assert.Equal(
-            [RecordingFileNames.Identity, RecordingFileNames.Telemetry],
-            Directory.GetFiles(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(Path.Combine(_root, "Unsaved", "2026-12-18 19-30-12"), folder);
+        Assert.True(Directory.Exists(folder));
     }
 
     [Fact]
     public void RecordingsStartedInTheSameSecondAreNumbered()
     {
-        OpenAndClose();
-        OpenAndClose();
-        OpenAndClose();
+        string[] folders = [_folder.Create(), _folder.Create(), _folder.Create()];
 
-        Assert.Equal(
-            ["2026-12-18 19-30-12", "2026-12-18 19-30-12 (2)", "2026-12-18 19-30-12 (3)"],
-            Directory.GetDirectories(_root).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(["2026-12-18 19-30-12", "2026-12-18 19-30-12 (2)", "2026-12-18 19-30-12 (3)"], folders.Select(Path.GetFileName));
     }
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
-
-    private void OpenAndClose()
-    {
-        RecordingStreams streams = _folder.Open();
-        streams.Telemetry.Dispose();
-        streams.Identity.Dispose();
-    }
 
     private sealed class FixedTimeProvider(DateTimeOffset utcNow, TimeZoneInfo localTimeZone) : TimeProvider
     {

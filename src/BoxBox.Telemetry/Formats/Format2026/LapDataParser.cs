@@ -46,17 +46,23 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
                 DistanceM: ToDistanceM(car.LapDistance, carIndex, report),
                 TimeMs: ToTimeMs(car.CurrentLapTimeInMs, "m_currentLapTimeInMS", carIndex, report),
                 IsValid: car.CurrentLapInvalid == 0),
-            Timing: new Timing(
-                GapToCarAheadMs: NullIfZero(CombineSplitTimeMs(car.DeltaToCarInFrontMsPart, car.DeltaToCarInFrontMinutesPart)),
-                GapToLeaderMs: NullIfZero(CombineSplitTimeMs(car.DeltaToRaceLeaderMsPart, car.DeltaToRaceLeaderMinutesPart)),
-                LastLapTimeMs: car.LastLapTimeInMs == 0 ? null : ToTimeMs(car.LastLapTimeInMs, "m_lastLapTimeInMS", carIndex, report)),
-            Penalties: new Penalties(
-                TimePenaltyMs: car.Penalties * MillisecondsPerSecond,
-                UnservedDriveThroughCount: car.NumUnservedDriveThroughPens,
-                UnservedStopGoCount: car.NumUnservedStopGoPens,
-                WarningCount: car.TotalWarnings,
-                CornerCuttingWarningCount: car.CornerCuttingWarnings));
+            Timing: ToTiming(car, carIndex, report),
+            Penalties: ToPenalties(car));
     }
+
+    private static Penalties ToPenalties(in LapData car) =>
+        new(
+            TimePenaltyMs: car.Penalties * MillisecondsPerSecond,
+            UnservedDriveThroughCount: car.NumUnservedDriveThroughPens,
+            UnservedStopGoCount: car.NumUnservedStopGoPens,
+            WarningCount: car.TotalWarnings,
+            CornerCuttingWarningCount: car.CornerCuttingWarnings);
+
+    private Timing ToTiming(in LapData car, int carIndex, ReportReadFailure report) =>
+        new(
+            GapToCarAheadMs: NullIfZero(CombineSplitTimeMs(car.DeltaToCarInFrontMsPart, car.DeltaToCarInFrontMinutesPart)),
+            GapToLeaderMs: NullIfZero(CombineSplitTimeMs(car.DeltaToRaceLeaderMsPart, car.DeltaToRaceLeaderMinutesPart)),
+            LastLapTimeMs: car.LastLapTimeInMs == 0 ? null : ToTimeMs(car.LastLapTimeInMs, "m_lastLapTimeInMS", carIndex, report));
 
     private static int CombineSplitTimeMs(ushort msPart, byte minutesPart) => (minutesPart * MillisecondsPerMinute) + msPart;
 

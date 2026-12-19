@@ -78,7 +78,7 @@ public sealed class RecordingFormatTests
         using MemoryStream telemetry = new(recording.Telemetry);
         using MemoryStream identity = new(other.Identity);
 
-        InvalidDataException refusal = Assert.Throws<InvalidDataException>(() => new RecordingReader(telemetry, identity));
+        InvalidDataException refusal = Assert.Throws<InvalidDataException>(() => RecordingReader.Open(telemetry, identity));
 
         Assert.Contains("another recording", refusal.Message, StringComparison.Ordinal);
     }
@@ -89,7 +89,7 @@ public sealed class RecordingFormatTests
         RecordingFiles files = RecordingFiles.Write(SpecPacketBuilder.BuildHeader(s_header));
         using MemoryStream identity = new(files.Identity);
 
-        Assert.Throws<InvalidDataException>(() => new RecordingReader(identity, null));
+        Assert.Throws<InvalidDataException>(() => RecordingReader.Open(identity, null));
     }
 
     [Fact]
@@ -97,17 +97,17 @@ public sealed class RecordingFormatTests
     {
         using MemoryStream notARecording = new("PK\u0003\u0004 not a recording"u8.ToArray());
 
-        Assert.Throws<InvalidDataException>(() => new RecordingReader(notARecording, null));
+        Assert.Throws<InvalidDataException>(() => RecordingReader.Open(notARecording, null));
     }
 
     [Fact]
     public void RecordingInANewerFormatVersionIsRefused()
     {
         byte[] telemetry = RecordingFiles.Write(SpecPacketBuilder.BuildHeader(s_header)).Telemetry;
-        telemetry[4] = RecordingHeader.CurrentFormatVersion + 1;
+        telemetry[4] = RecordingFileHeader.CurrentFormatVersion + 1;
         using MemoryStream newer = new(telemetry);
 
-        InvalidDataException refusal = Assert.Throws<InvalidDataException>(() => new RecordingReader(newer, null));
+        InvalidDataException refusal = Assert.Throws<InvalidDataException>(() => RecordingReader.Open(newer, null));
 
         Assert.Contains("format version 2", refusal.Message, StringComparison.Ordinal);
     }
@@ -117,7 +117,62 @@ public sealed class RecordingFormatTests
     {
         using NonSeekableStream telemetry = new(RecordingFiles.Write(SpecPacketBuilder.BuildHeader(s_header)).Telemetry);
 
-        Assert.Throws<ArgumentException>(() => new RecordingReader(telemetry, null));
+        Assert.Throws<ArgumentException>(() => RecordingReader.Open(telemetry, null));
+    }
+
+    [Fact]
+    public void RecordLayoutsAreTheSizesOfFormatVersionOne()
+    {
+        Assert.Equal(23, RecordingFileHeader.SizeBytes);
+        Assert.Equal(10, PacketRecordHeader.SizeBytes);
+        Assert.Equal(8, IdentityPatchHeader.SizeBytes);
+    }
+
+    [Fact]
+    public void RefusedRecordingClosesTheStreamsItWasGiven()
+    {
+        RecordingFiles recording = RecordingFiles.Write(SpecPacketBuilder.BuildHeader(s_header));
+        MemoryStream telemetry = new(recording.Telemetry);
+        MemoryStream identity = new(RecordingFiles.Write(SpecPacketBuilder.BuildHeader(s_header)).Identity);
+
+        Assert.Throws<InvalidDataException>(() => RecordingReader.Open(telemetry, identity));
+
+        Assert.False(telemetry.CanRead);
+        Assert.False(identity.CanRead);
+    }
+
+    [Fact]
+    public void ClosingTheReaderClosesTheStreamsItWasGiven()
+    {
+        RecordingFiles recording = RecordingFiles.Write(SpecPacketBuilder.BuildHeader(s_header));
+        MemoryStream telemetry = new(recording.Telemetry);
+        MemoryStream identity = new(recording.Identity);
+
+        RecordingReader.Open(telemetry, identity).Dispose();
+
+        Assert.False(telemetry.CanRead);
+        Assert.False(identity.CanRead);
+    }
+
+    [Fact]
+    public void RecordingInAFolderGetsBothFiles()
+    {
+        string folder = Directory.CreateTempSubdirectory("boxbox-recording-").FullName;
+
+        try
+        {
+            RecordingStreams streams = RecordingStreams.Create(folder);
+            streams.Telemetry.Dispose();
+            streams.Identity.Dispose();
+
+            Assert.Equal(
+                [RecordingFileNames.Identity, RecordingFileNames.Telemetry],
+                Directory.GetFiles(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Fact]
@@ -126,7 +181,7 @@ public sealed class RecordingFormatTests
         byte[][] flushed = [.. Enumerable.Range(0, 50).Select(frame => SpecPacketBuilder.BuildPacket(s_header with { FrameIdentifier = (uint)frame }, 1399))];
         using MemoryStream telemetry = new();
         using MemoryStream identity = new();
-        RecordingWriter writer = new(new RecordingStreams(telemetry, identity), Guid.NewGuid());
+        using RecordingWriter writer = RecordingWriter.Open(new RecordingStreams(telemetry, identity), Guid.NewGuid());
 
         foreach (byte[] packet in flushed)
         {

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using BoxBox.Telemetry.Recording;
 
 namespace BoxBox.Telemetry.Tests.Support;
 
@@ -7,6 +8,8 @@ internal sealed class MemoryRecordings(CreateRecordingStream? createStream = nul
     private readonly ConcurrentQueue<(Stream Telemetry, Stream Identity)> _opened = new();
 
     public int OpenedCount => _opened.Count;
+
+    public int ClosedCount => _opened.Count(streams => !streams.Telemetry.CanWrite && !streams.Identity.CanWrite);
 
     public RecordingStreams Open()
     {

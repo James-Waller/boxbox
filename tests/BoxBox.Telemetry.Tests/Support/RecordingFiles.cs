@@ -16,7 +16,7 @@ internal sealed record RecordingFiles(byte[] Telemetry, byte[] Identity)
         using MemoryStream telemetry = new();
         using MemoryStream identity = new();
 
-        using (RecordingWriter writer = new(new RecordingStreams(telemetry, identity), recordingId))
+        using (RecordingWriter writer = RecordingWriter.Open(new RecordingStreams(telemetry, identity), recordingId))
         {
             foreach (ArrivedPacket packet in packets)
             {
@@ -31,7 +31,7 @@ internal sealed record RecordingFiles(byte[] Telemetry, byte[] Identity)
     {
         using MemoryStream telemetry = new(Telemetry);
         using MemoryStream? identity = withIdentity ? new(Identity) : null;
-        using RecordingReader reader = new(telemetry, identity);
+        using RecordingReader reader = RecordingReader.Open(telemetry, identity);
 
         return await reader.ReadPacketsAsync(CancellationToken.None).ToListAsync();
     }
@@ -42,7 +42,7 @@ internal sealed record RecordingFiles(byte[] Telemetry, byte[] Identity)
     public byte[] DecompressTelemetry()
     {
         using MemoryStream telemetry = new(Telemetry);
-        RecordingHeader.ReadFrom(telemetry, RecordingKind.Telemetry);
+        RecordingFileHeader.ReadFrom(telemetry, RecordingKind.Telemetry);
         using ZstandardStream decompressed = new(telemetry, CompressionMode.Decompress);
         using MemoryStream body = new();
         decompressed.CopyTo(body);

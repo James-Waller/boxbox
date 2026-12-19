@@ -1,6 +1,6 @@
-namespace BoxBox.Telemetry;
+namespace BoxBox.Telemetry.Recording;
 
-public static class RecordingFileNames
+internal static class RecordingFileNames
 {
     public const string Telemetry = "telemetry.bbrec";
 

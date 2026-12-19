@@ -1,6 +1,6 @@
 using System.Buffers;
-using System.Buffers.Binary;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 
 namespace BoxBox.Telemetry.Recording;
 
@@ -16,31 +16,35 @@ internal sealed class RecordingWriter : IDisposable
 
     private uint _packetOrdinal;
 
-    public RecordingWriter(RecordingStreams streams, Guid recordingId)
+    private RecordingWriter(RecordingStreams streams)
     {
         _telemetryFile = streams.Telemetry;
         _identityFile = streams.Identity;
+        _telemetry = new ZstandardStream(_telemetryFile, CompressionMode.Compress, leaveOpen: true);
+        _identity = new ZstandardStream(_identityFile, CompressionMode.Compress, leaveOpen: true);
+    }
+
+    public static RecordingWriter Open(RecordingStreams streams, Guid recordingId)
+    {
+        ArgumentNullException.ThrowIfNull(streams);
 
         try
         {
-            _telemetry = StartCompressing(_telemetryFile, new(RecordingKind.Telemetry, recordingId));
-            _identity = StartCompressing(_identityFile, new(RecordingKind.Identity, recordingId));
+            new RecordingFileHeader(RecordingKind.Telemetry, recordingId).WriteTo(streams.Telemetry);
+            new RecordingFileHeader(RecordingKind.Identity, recordingId).WriteTo(streams.Identity);
+            return new RecordingWriter(streams);
         }
         catch
         {
-            _telemetry?.Dispose();
-            _telemetryFile.Dispose();
-            _identityFile.Dispose();
+            streams.Telemetry.Dispose();
+            streams.Identity.Dispose();
             throw;
         }
     }
 
     public void Write(TimeSpan elapsed, ReadOnlySpan<byte> packet, ReadOnlySpan<Range> identityRanges)
     {
-        Span<byte> fields = stackalloc byte[RecordFields.PacketSizeBytes];
-        BinaryPrimitives.WriteInt64LittleEndian(fields, elapsed.Ticks);
-        BinaryPrimitives.WriteUInt16LittleEndian(fields[sizeof(long)..], checked((ushort)packet.Length));
-        _telemetry.Write(fields);
+        WriteLayout(_telemetry, new PacketRecordHeader(elapsed, packet.Length));
 
         if (identityRanges.IsEmpty)
         {
@@ -76,11 +80,9 @@ internal sealed class RecordingWriter : IDisposable
         }
     }
 
-    private static ZstandardStream StartCompressing(Stream file, RecordingHeader header)
-    {
-        header.WriteTo(file);
-        return new ZstandardStream(file, CompressionMode.Compress, leaveOpen: true);
-    }
+    private static void WriteLayout<T>(Stream stream, in T layout)
+        where T : unmanaged =>
+        stream.Write(MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in layout)));
 
     private void WriteWithIdentityWithheld(ReadOnlySpan<byte> packet, ReadOnlySpan<Range> identityRanges)
     {
@@ -98,7 +100,8 @@ internal sealed class RecordingWriter : IDisposable
 
                 if (identity.ContainsAnyExcept((byte)0))
                 {
-                    WriteIdentityPatch(offset, identity);
+                    WriteLayout(_identity, new IdentityPatchHeader(_packetOrdinal, offset, identity.Length));
+                    _identity.Write(identity);
                     withheld.Slice(offset, length).Clear();
                 }
             }
@@ -109,15 +112,5 @@ internal sealed class RecordingWriter : IDisposable
         {
             ArrayPool<byte>.Shared.Return(rented);
         }
-    }
-
-    private void WriteIdentityPatch(int offset, ReadOnlySpan<byte> identity)
-    {
-        Span<byte> fields = stackalloc byte[RecordFields.IdentityPatchSizeBytes];
-        BinaryPrimitives.WriteUInt32LittleEndian(fields, _packetOrdinal);
-        BinaryPrimitives.WriteUInt16LittleEndian(fields[sizeof(uint)..], checked((ushort)offset));
-        BinaryPrimitives.WriteUInt16LittleEndian(fields[(sizeof(uint) + sizeof(ushort))..], checked((ushort)identity.Length));
-        _identity.Write(fields);
-        _identity.Write(identity);
     }
 }

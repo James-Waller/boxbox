@@ -1,3 +1,4 @@
+using BoxBox.Domain.Changes;
 using BoxBox.Domain.Models;
 using BoxBox.Domain.Updates;
 using BoxBox.Live;
@@ -15,9 +16,9 @@ public sealed class SessionStoreTests
     public void ThereIsNoSessionBeforeOneStarts() => Assert.Null(_store.Current);
 
     [Fact]
-    public void SessionStartedStartsASession()
+    public void SessionStartStartsASession()
     {
-        _store.Apply(new SessionStartedUpdate(SessionId: 1));
+        _store.Apply(new SessionStart(SessionId: 1));
 
         Assert.Equal(new Session(1, []), _store.Current, SessionComparer.Instance);
     }
@@ -33,7 +34,7 @@ public sealed class SessionStoreTests
     [Fact]
     public void UpdateForTheSameSessionMergesIntoIt()
     {
-        _store.Apply(new SessionStartedUpdate(SessionId: 1));
+        _store.Apply(new SessionStart(SessionId: 1));
         _store.Apply(new DriversUpdate(SessionId: 1, [s_driver]));
 
         _store.Apply(new RunningOrderUpdate(SessionId: 1, [null]));
@@ -44,7 +45,7 @@ public sealed class SessionStoreTests
     [Fact]
     public void UpdateForAnotherSessionIsRefused()
     {
-        _store.Apply(new SessionStartedUpdate(SessionId: 1));
+        _store.Apply(new SessionStart(SessionId: 1));
         _store.Apply(new DriversUpdate(SessionId: 1, [s_driver]));
 
         Assert.Throws<ArgumentException>(() => _store.Apply(new RunningOrderUpdate(SessionId: 2, [null])));
@@ -54,12 +55,12 @@ public sealed class SessionStoreTests
     }
 
     [Fact]
-    public void SessionStartedReplacesTheCurrentSession()
+    public void SessionStartReplacesTheCurrentSession()
     {
-        _store.Apply(new SessionStartedUpdate(SessionId: 1));
+        _store.Apply(new SessionStart(SessionId: 1));
         _store.Apply(new DriversUpdate(SessionId: 1, [s_driver, s_driver]));
 
-        _store.Apply(new SessionStartedUpdate(SessionId: 2));
+        _store.Apply(new SessionStart(SessionId: 2));
 
         Assert.Equal(new Session(2, []), _store.Current, SessionComparer.Instance);
     }
@@ -67,7 +68,7 @@ public sealed class SessionStoreTests
     [Fact]
     public void ReaderKeepsTheSessionItTookWhileTheStoreMovesOn()
     {
-        _store.Apply(new SessionStartedUpdate(SessionId: 1));
+        _store.Apply(new SessionStart(SessionId: 1));
         _store.Apply(new DriversUpdate(SessionId: 1, [s_driver]));
         Session taken = _store.Current!;
 

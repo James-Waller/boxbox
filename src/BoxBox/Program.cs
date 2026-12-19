@@ -18,7 +18,8 @@ builder.Services.AddSingleton<RecordingFolder>();
 builder.Services.AddSingleton(services =>
     new TelemetryListener(
         services.GetRequiredService<IOptions<TelemetryListenerOptions>>().Value,
-        services.GetRequiredService<RecordingFolder>().Open));
+        services.GetRequiredService<RecordingFolder>().Create));
+builder.Services.AddHostedService<TelemetryListenerService>();
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<FailureLog>();
 builder.Services.AddSingleton<LiveLoopService>();

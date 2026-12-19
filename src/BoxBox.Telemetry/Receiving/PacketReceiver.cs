@@ -3,11 +3,12 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading.Channels;
-using BoxBox.Telemetry.Counting;
+using BoxBox.Telemetry.Listening;
+using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Receiving;
 
-internal sealed class UdpReceiveLoop : IDisposable
+internal sealed class PacketReceiver : IDisposable
 {
     private const int LargestUdpDatagramBytes = 65_535;
 
@@ -17,13 +18,11 @@ internal sealed class UdpReceiveLoop : IDisposable
 
     private readonly IPEndPoint _endpoint;
 
-    private readonly ChannelWriter<ReceivedPacket> _packets;
+    private readonly Channel<ReceivedPacket> _packets;
 
-    private readonly ChannelWriter<ReceivedPacket>? _recording;
+    private readonly ChannelWriter<ReceivedPacket> _recording;
 
-    private readonly SessionTracker _sessions;
-
-    private readonly PacketCounters _counters;
+    private readonly SessionTracker _sessionTracker;
 
     private readonly TimeSpan _retryInterval;
 
@@ -39,26 +38,39 @@ internal sealed class UdpReceiveLoop : IDisposable
 
     private Socket? _socket;
 
-    public UdpReceiveLoop(
+    private long _receivedCount;
+
+    private long _droppedCount;
+
+    public PacketReceiver(
         IPEndPoint endpoint,
-        ChannelWriter<ReceivedPacket> packets,
-        ChannelWriter<ReceivedPacket>? recording,
-        SessionTracker sessions,
-        PacketCounters counters,
-        TimeSpan retryInterval,
-        ReceiveDatagram receive,
+        ParserLookup parsers,
+        ChannelWriter<ReceivedPacket> recording,
+        TelemetryListenerSettings settings,
         ReportState report)
     {
         _endpoint = endpoint;
-        _packets = packets;
+        _packets = Channel.CreateBounded<ReceivedPacket>(
+            new BoundedChannelOptions(settings.BacklogCapacity)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+                SingleWriter = true,
+            },
+            _ => Interlocked.Increment(ref _droppedCount));
         _recording = recording;
-        _sessions = sessions;
-        _counters = counters;
-        _retryInterval = retryInterval;
-        _receive = receive;
+        _sessionTracker = new SessionTracker(parsers);
+        _retryInterval = settings.RetryInterval;
+        _receive = settings.Receive;
         _report = report;
         _thread = new Thread(Run) { IsBackground = true, Name = "BoxBox telemetry receive" };
     }
+
+    public ChannelReader<ReceivedPacket> Packets => _packets.Reader;
+
+    public long ReceivedCount => Interlocked.Read(ref _receivedCount);
+
+    public long DroppedCount => Interlocked.Read(ref _droppedCount);
 
     public void Start() => _thread.Start();
 
@@ -71,7 +83,12 @@ internal sealed class UdpReceiveLoop : IDisposable
             _socket?.Dispose();
         }
 
-        _thread.Join();
+        if (_thread.IsAlive)
+        {
+            _thread.Join();
+        }
+
+        _packets.Writer.TryComplete();
         _stopSource.Dispose();
     }
 
@@ -205,10 +222,10 @@ internal sealed class UdpReceiveLoop : IDisposable
             }
 
             long stopwatchTimestamp = Stopwatch.GetTimestamp();
-            _counters.IncrementReceivedCount();
-            ReceivedPacket packet = new(datagram.ToArray(), stopwatchTimestamp, _sessions.Track(datagram));
-            _packets.TryWrite(packet);
-            _recording?.TryWrite(packet);
+            Interlocked.Increment(ref _receivedCount);
+            ReceivedPacket packet = new(datagram.ToArray(), stopwatchTimestamp, _sessionTracker.Stamp(datagram));
+            _packets.Writer.TryWrite(packet);
+            _recording.TryWrite(packet);
         }
     }
 

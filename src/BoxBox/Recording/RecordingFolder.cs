@@ -1,13 +1,14 @@
 using System.Globalization;
-using BoxBox.Telemetry;
 
 namespace BoxBox.Recording;
 
 internal sealed class RecordingFolder
 {
+    private const string UnsavedFolderName = "Unsaved";
+
     private const string FolderNameFormat = "yyyy-MM-dd HH-mm-ss";
 
-    private readonly string _rootPath;
+    private readonly string _unsavedPath;
 
     private readonly TimeProvider _time;
 
@@ -16,36 +17,19 @@ internal sealed class RecordingFolder
     {
     }
 
-    internal RecordingFolder(string rootPath, TimeProvider time)
+    internal RecordingFolder(string recordingsPath, TimeProvider time)
     {
-        _rootPath = rootPath;
+        _unsavedPath = Path.Combine(recordingsPath, UnsavedFolderName);
         _time = time;
     }
 
-    public RecordingStreams Open()
+    public string Create()
     {
-        string folder = CreateFolder(_time.GetLocalNow().ToString(FolderNameFormat, CultureInfo.InvariantCulture));
-        FileStream telemetry = CreateFile(folder, RecordingFileNames.Telemetry);
+        string startedAt = _time.GetLocalNow().ToString(FolderNameFormat, CultureInfo.InvariantCulture);
 
-        try
-        {
-            return new RecordingStreams(telemetry, CreateFile(folder, RecordingFileNames.Identity));
-        }
-        catch
-        {
-            telemetry.Dispose();
-            throw;
-        }
-    }
-
-    private static FileStream CreateFile(string folder, string fileName) =>
-        new(Path.Combine(folder, fileName), FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-
-    private string CreateFolder(string startedAt)
-    {
         for (int copy = 1; ; copy++)
         {
-            string folder = Path.Combine(_rootPath, copy == 1 ? startedAt : $"{startedAt} ({copy})");
+            string folder = Path.Combine(_unsavedPath, copy == 1 ? startedAt : $"{startedAt} ({copy})");
 
             if (!Directory.Exists(folder))
             {

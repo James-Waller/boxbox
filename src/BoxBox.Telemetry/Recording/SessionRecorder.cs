@@ -1,8 +1,6 @@
-using System.Buffers.Binary;
-using System.Collections.Frozen;
 using System.Diagnostics;
 using System.Threading.Channels;
-using BoxBox.Telemetry.Counting;
+using BoxBox.Telemetry.Listening;
 using BoxBox.Telemetry.Receiving;
 using BoxBox.Telemetry.Routing;
 
@@ -14,15 +12,13 @@ internal sealed class SessionRecorder : IAsyncDisposable
 
     private static readonly Range[] s_everythingAfterThePacketFormat = [new Range(sizeof(ushort), Index.End)];
 
-    private readonly ChannelReader<ReceivedPacket> _packets;
+    private readonly Channel<ReceivedPacket> _packets;
 
     private readonly OpenRecording _openRecording;
 
-    private readonly FrozenDictionary<ushort, IFormatParser> _parsersByFormat;
+    private readonly ParserLookup _parsers;
 
-    private readonly PacketCounters _counters;
-
-    private readonly CancellationTokenSource _stopSource = new();
+    private readonly TimeSpan _idleTimeout;
 
     private Task _completion = Task.CompletedTask;
 
@@ -32,96 +28,129 @@ internal sealed class SessionRecorder : IAsyncDisposable
 
     private long _recordingStartTimestamp;
 
+    private long _lastPacketTimestamp;
+
     private long _lastFlushTimestamp;
 
     private bool _hasUnflushedPackets;
 
-    public SessionRecorder(ChannelReader<ReceivedPacket> packets, OpenRecording openRecording, IEnumerable<IFormatParser> parsers, PacketCounters counters)
+    private long _droppedCount;
+
+    private long _failedCount;
+
+    public SessionRecorder(OpenRecording openRecording, ParserLookup parsers, TelemetryListenerSettings settings)
     {
-        _packets = packets;
+        _packets = Channel.CreateBounded<ReceivedPacket>(
+            new BoundedChannelOptions(settings.RecordingBacklogCapacity)
+            {
+                FullMode = BoundedChannelFullMode.DropWrite,
+                SingleReader = true,
+                SingleWriter = true,
+            },
+            _ => Interlocked.Increment(ref _droppedCount));
         _openRecording = openRecording;
-        _parsersByFormat = parsers.ToFrozenDictionary(parser => parser.PacketFormat);
-        _counters = counters;
+        _parsers = parsers;
+        _idleTimeout = settings.RecordingIdleTimeout;
     }
+
+    public ChannelWriter<ReceivedPacket> Packets => _packets.Writer;
+
+    public long DroppedCount => Interlocked.Read(ref _droppedCount);
+
+    public long FailedCount => Interlocked.Read(ref _failedCount);
 
     public void Start() => _completion = Task.Run(RecordAsync);
 
     public async ValueTask DisposeAsync()
     {
-        await _stopSource.CancelAsync();
+        _packets.Writer.TryComplete();
         await _completion;
-        _stopSource.Dispose();
     }
+
+    private static TimeSpan TimeLeft(TimeSpan interval, long sinceTimestamp)
+    {
+        TimeSpan left = interval - Stopwatch.GetElapsedTime(sinceTimestamp);
+        return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
+
+    private static TimeSpan Sooner(TimeSpan first, TimeSpan second) =>
+        first == Timeout.InfiniteTimeSpan || (second != Timeout.InfiniteTimeSpan && second < first) ? second : first;
 
     private async Task RecordAsync()
     {
-        try
+        while (await WaitForPacketsAsync())
         {
-            while (await WaitForPacketsAsync(_stopSource.Token))
+            while (_packets.Reader.TryRead(out ReceivedPacket packet))
             {
-                RecordQueuedPackets();
+                Record(packet);
             }
-        }
-        catch (OperationCanceledException) when (_stopSource.IsCancellationRequested)
-        {
+
+            FlushIfDue();
+            CloseIfIdle();
         }
 
-        RecordQueuedPackets();
         CloseRecording();
     }
 
-    private async ValueTask<bool> WaitForPacketsAsync(CancellationToken stoppingToken)
+    private async ValueTask<bool> WaitForPacketsAsync()
     {
-        if (!_hasUnflushedPackets)
-        {
-            return await _packets.WaitToReadAsync(stoppingToken);
-        }
-
-        TimeSpan untilFlushDue = s_flushInterval - Stopwatch.GetElapsedTime(_lastFlushTimestamp);
-
-        if (untilFlushDue <= TimeSpan.Zero)
-        {
-            Flush();
-            return true;
-        }
-
-        using CancellationTokenSource flushDueSource = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-        flushDueSource.CancelAfter(untilFlushDue);
+        using CancellationTokenSource dueSource = new(Sooner(TimeUntilFlushIsDue(), TimeUntilIdle()));
 
         try
         {
-            return await _packets.WaitToReadAsync(flushDueSource.Token);
+            return await _packets.Reader.WaitToReadAsync(dueSource.Token);
         }
-        catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (dueSource.IsCancellationRequested)
         {
-            Flush();
             return true;
         }
     }
 
-    private void RecordQueuedPackets()
-    {
-        while (_packets.TryRead(out ReceivedPacket packet))
-        {
-            Record(packet);
-        }
-    }
+    private TimeSpan TimeUntilFlushIsDue() =>
+        _hasUnflushedPackets ? TimeLeft(s_flushInterval, _lastFlushTimestamp) : Timeout.InfiniteTimeSpan;
+
+    private TimeSpan TimeUntilIdle() =>
+        _sessionNumber != 0 ? TimeLeft(_idleTimeout, _lastPacketTimestamp) : Timeout.InfiniteTimeSpan;
 
     private void Record(in ReceivedPacket packet)
     {
-        if (packet.Session.Number == 0)
+        if (packet.SessionStamp.Number == 0)
         {
             return;
         }
 
-        if (packet.Session.Number != _sessionNumber)
+        if (packet.SessionStamp.Number != _sessionNumber)
         {
             StartRecording(packet);
         }
 
+        _lastPacketTimestamp = packet.StopwatchTimestamp;
+        WriteOrCountFailure(packet);
+        FlushIfDue();
+    }
+
+    private void StartRecording(in ReceivedPacket packet)
+    {
+        CloseRecording();
+        _sessionNumber = packet.SessionStamp.Number;
+        _recordingStartTimestamp = packet.StopwatchTimestamp;
+        _lastFlushTimestamp = Stopwatch.GetTimestamp();
+
+        try
+        {
+            _writer = RecordingWriter.Open(_openRecording(), Guid.NewGuid());
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _writer = null;
+        }
+    }
+
+    private void WriteOrCountFailure(in ReceivedPacket packet)
+    {
         if (_writer is null)
         {
-            _counters.IncrementRecordingFailedCount();
+            Interlocked.Increment(ref _failedCount);
             return;
         }
 
@@ -132,51 +161,28 @@ internal sealed class SessionRecorder : IAsyncDisposable
         }
         catch (IOException)
         {
-            _counters.IncrementRecordingFailedCount();
+            Interlocked.Increment(ref _failedCount);
             CloseRecording();
-            return;
-        }
-
-        if (Stopwatch.GetElapsedTime(_lastFlushTimestamp) >= s_flushInterval)
-        {
-            Flush();
-        }
-    }
-
-    private void StartRecording(in ReceivedPacket packet)
-    {
-        CloseRecording();
-        _sessionNumber = packet.Session.Number;
-        _recordingStartTimestamp = packet.StopwatchTimestamp;
-        _lastFlushTimestamp = Stopwatch.GetTimestamp();
-
-        try
-        {
-            _writer = new RecordingWriter(_openRecording(), Guid.NewGuid());
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _writer = null;
         }
     }
 
     private ReadOnlySpan<Range> FindIdentityRanges(ReadOnlySpan<byte> packet)
     {
-        if (packet.Length < sizeof(ushort))
+        if (_parsers.TryFindParser(packet, out IFormatParser? parser, out ReadFailure failure))
         {
-            return [];
+            return parser.FindIdentityRanges(packet);
         }
 
-        if (!_parsersByFormat.TryGetValue(BinaryPrimitives.ReadUInt16LittleEndian(packet), out IFormatParser? parser))
-        {
-            return s_everythingAfterThePacketFormat;
-        }
-
-        return packet.Length < parser.HeaderSizeBytes ? [] : parser.FindIdentityRanges(packet);
+        return failure == ReadFailure.UnsupportedFormat ? s_everythingAfterThePacketFormat : [];
     }
 
-    private void Flush()
+    private void FlushIfDue()
     {
+        if (TimeUntilFlushIsDue() != TimeSpan.Zero)
+        {
+            return;
+        }
+
         _lastFlushTimestamp = Stopwatch.GetTimestamp();
         _hasUnflushedPackets = false;
 
@@ -187,6 +193,15 @@ internal sealed class SessionRecorder : IAsyncDisposable
         catch (IOException)
         {
             CloseRecording();
+        }
+    }
+
+    private void CloseIfIdle()
+    {
+        if (TimeUntilIdle() == TimeSpan.Zero)
+        {
+            CloseRecording();
+            _sessionNumber = 0;
         }
     }
 

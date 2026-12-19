@@ -29,7 +29,8 @@ public class IsolatedAppFactory : WebApplicationFactory<Program>
 
     internal RecordingBrowserLauncher Launcher { get; } = new();
 
-    internal IReadOnlyList<string> RecordingFolders => Directory.GetDirectories(_recordingsRoot);
+    internal IReadOnlyList<string> RecordingFolders =>
+        Directory.Exists(Path.Combine(_recordingsRoot, "Unsaved")) ? Directory.GetDirectories(Path.Combine(_recordingsRoot, "Unsaved")) : [];
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder

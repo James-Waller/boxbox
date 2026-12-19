@@ -63,7 +63,7 @@ dotnet vpk "[win]" pack --packId BoxBox --packTitle BoxBox --packVersion 0.0.1-l
 dotnet run --project tools/BoxBox.Play -- "<recording folder>"
 ```
 
-- BoxBox records each session in a folder of its own under `BoxBox/Recordings` in the local application data folder, such as `%LocalAppData%\BoxBox\Recordings` on Windows.
+- BoxBox records each session in a folder of its own under `BoxBox/Recordings/Unsaved` in the local application data folder, such as `%LocalAppData%\BoxBox\Recordings\Unsaved` on Windows.
 - The recording plays once, then the tool exits. Add `--port <port>` when BoxBox listens on a port other than 20777.
 - Names come from the folder's `identity.bbrec`. Without it, names are empty.
 - BoxBox records the played session again, like any race.

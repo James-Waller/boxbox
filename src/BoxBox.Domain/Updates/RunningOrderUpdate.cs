@@ -3,7 +3,7 @@ using BoxBox.Domain.Models;
 
 namespace BoxBox.Domain.Updates;
 
-public sealed record RunningOrderUpdate(ulong SessionId, ImmutableArray<RunningOrderEntry?> Entries) : SessionUpdate(SessionId)
+public sealed record RunningOrderUpdate(ulong SessionId, ImmutableArray<RunningOrderEntry?> Entries, int? PlayerCarIndex) : SessionUpdate(SessionId)
 {
     protected internal override Session ApplyTo(Session session)
     {
@@ -12,6 +12,7 @@ public sealed record RunningOrderUpdate(ulong SessionId, ImmutableArray<RunningO
         return session with
         {
             Cars = [.. session.GetCarSlots(Entries.Length).Select((car, carIndex) => ApplyEntry(car, Entries[carIndex]))],
+            PlayerCarIndex = PlayerCarIndex,
         };
     }
 

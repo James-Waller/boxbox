@@ -8,7 +8,7 @@ namespace BoxBox.Tests;
 
 public sealed class SessionStoreTests
 {
-    private static readonly Driver s_driver = new("Alex Testdriver", "Alpine", null, 10, IsAiControlled: false, IsTelemetryVisible: true);
+    private static readonly Driver s_driver = new("Alex Testdriver", "Alpine", [], 10, IsAiControlled: false, IsTelemetryVisible: true);
 
     private readonly SessionStore _store = new();
 
@@ -37,7 +37,7 @@ public sealed class SessionStoreTests
         _store.Apply(new SessionStart(SessionId: 1));
         _store.Apply(new DriversUpdate(SessionId: 1, [s_driver]));
 
-        _store.Apply(new RunningOrderUpdate(SessionId: 1, [null]));
+        _store.Apply(new RunningOrderUpdate(SessionId: 1, [null], PlayerCarIndex: null));
 
         Assert.Same(s_driver, _store.Current!.Cars[0].Driver);
     }
@@ -48,7 +48,7 @@ public sealed class SessionStoreTests
         _store.Apply(new SessionStart(SessionId: 1));
         _store.Apply(new DriversUpdate(SessionId: 1, [s_driver]));
 
-        Assert.Throws<ArgumentException>(() => _store.Apply(new RunningOrderUpdate(SessionId: 2, [null])));
+        Assert.Throws<ArgumentException>(() => _store.Apply(new RunningOrderUpdate(SessionId: 2, [null], PlayerCarIndex: null)));
 
         Assert.Equal(1UL, _store.Current!.SessionId);
         Assert.Same(s_driver, _store.Current.Cars[0].Driver);

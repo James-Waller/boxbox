@@ -1,70 +1,127 @@
+import {
+  BroadcastIcon,
+  CircleNotchIcon,
+  HourglassMediumIcon,
+  LinkBreakIcon,
+  LinkIcon,
+  WarningIcon,
+  type Icon,
+} from "@phosphor-icons/react"
 import type { ReactElement } from "react"
 
+import { StatusIcon, type Signal } from "@/components/status-icon"
 import type { GameStatus } from "@/lib/live-message"
 import { useLive, type ConnectionState } from "@/lib/live-store"
-import { cn } from "@/lib/utils"
 
-type Signal = "good" | "waiting" | "problem"
-
-interface StatusLine {
-  label: string
+interface StatusReading {
+  icon: Icon
   signal: Signal
+  label: string
+  problem?: string
+  isSpinning?: boolean
 }
 
-const signalColours: Record<Signal, string> = {
-  good: "bg-(--success)",
-  waiting: "bg-(--warning)",
-  problem: "bg-(--danger)",
-}
-
-function describeConnection(connection: ConnectionState): StatusLine {
+function readConnection(connection: ConnectionState): StatusReading {
   switch (connection) {
     case "connected":
-      return { label: "Connected", signal: "good" }
+      return {
+        icon: LinkIcon,
+        signal: "good",
+        label: "Connected to BoxBox",
+      }
     case "connecting":
-      return { label: "Connecting to BoxBox", signal: "waiting" }
+      return {
+        icon: CircleNotchIcon,
+        signal: "quiet",
+        label: "Connecting to BoxBox",
+        isSpinning: true,
+      }
     case "reconnecting":
-      return { label: "Reconnecting to BoxBox", signal: "problem" }
+      return {
+        icon: LinkBreakIcon,
+        signal: "problem",
+        label: "Lost the connection to BoxBox. Reconnecting…",
+        problem: "Reconnecting…",
+      }
   }
 }
 
-function describeGame({
-  listenerState,
-  port,
-  isReceiving,
-}: GameStatus): StatusLine {
-  switch (listenerState) {
+function readGame(status: GameStatus | null): StatusReading {
+  if (status === null) {
+    return {
+      icon: HourglassMediumIcon,
+      signal: "quiet",
+      label: "Waiting for BoxBox to say whether the game is sending",
+    }
+  }
+
+  const port = String(status.port)
+
+  switch (status.listenerState) {
     case "portBusy":
-      return { label: `UDP port ${String(port)} in use`, signal: "problem" }
+      return {
+        icon: WarningIcon,
+        signal: "problem",
+        label: `UDP port ${port} is in use by another app, so BoxBox can't hear the game`,
+        problem: `Port ${port} in use`,
+      }
     case "reopening":
-      return { label: `Reopening UDP port ${String(port)}`, signal: "problem" }
-    default:
-      return isReceiving
-        ? { label: "Receiving from the game", signal: "good" }
-        : { label: "Waiting for the game", signal: "waiting" }
+      return {
+        icon: WarningIcon,
+        signal: "problem",
+        label: `Reopening UDP port ${port} to hear the game again`,
+        problem: `Reopening port ${port}…`,
+      }
+    case "stopped":
+      return {
+        icon: WarningIcon,
+        signal: "problem",
+        label: "BoxBox has stopped listening for the game",
+        problem: "Not listening",
+      }
+    case "starting":
+    case "listening":
+      return status.isReceiving
+        ? {
+            icon: BroadcastIcon,
+            signal: "good",
+            label: "Receiving from the game",
+          }
+        : {
+            icon: HourglassMediumIcon,
+            signal: "quiet",
+            label: `Waiting for the game on UDP port ${port}`,
+          }
   }
 }
 
 export function ConnectionStatus(): ReactElement {
   const connection = useLive((state) => state.connection)
   const status = useLive((state) => state.status)
-  const lines = [describeConnection(connection)]
-
-  if (connection === "connected" && status !== null) {
-    lines.push(describeGame(status))
-  }
+  const readings = [
+    readConnection(connection),
+    readGame(connection === "connected" ? status : null),
+  ]
+  const problems = readings.flatMap(({ problem }) =>
+    problem === undefined ? [] : [problem]
+  )
 
   return (
-    <div role="status" className="flex items-center gap-4 text-xs">
-      {lines.map(({ label, signal }) => (
-        <span key={label} className="flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className={cn("size-1.5 rounded-full", signalColours[signal])}
+    <div className="flex items-center gap-2 text-xs">
+      <span role="status" className="text-(--danger)">
+        {problems.join(" · ")}
+      </span>
+      <div className="flex items-center">
+        {readings.map(({ icon, signal, label, isSpinning }, index) => (
+          <StatusIcon
+            key={index}
+            icon={icon}
+            signal={signal}
+            label={label}
+            isSpinning={isSpinning}
           />
-          {label}
-        </span>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }

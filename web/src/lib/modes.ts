@@ -15,8 +15,7 @@ export interface Mode {
 export const driving: Mode = {
   path: "/driving",
   title: "Driving",
-  summary:
-    "New information and tactics for the driver, as notifications. Coming last, once the Pit wall has it.",
+  summary: "Your race engineer on the radio while you drive. Coming soon.",
   icon: SteeringWheelIcon,
 }
 

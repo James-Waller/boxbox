@@ -10,10 +10,13 @@ import {
 } from "@/components/ui/table"
 import type { CarTiming } from "@/lib/live-message"
 import { useLive } from "@/lib/live-store"
+import { runningOrderColumnWidths } from "@/lib/running-order-columns"
 import { cn } from "@/lib/utils"
 
 const headingClassName =
-  "h-9 text-right text-xs font-medium tracking-wider text-muted-foreground uppercase"
+  "h-8 px-1.5 text-right font-sans text-xs font-medium tracking-wider text-muted-foreground uppercase"
+
+const cardClassName = "w-(--running-order-width) max-w-full border bg-card"
 
 function compareByPosition(car: CarTiming, other: CarTiming): number {
   return (
@@ -36,7 +39,12 @@ export function RunningOrder(): ReactElement {
 
   if (sortedCars.length === 0) {
     return (
-      <div className="border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+      <div
+        className={cn(
+          cardClassName,
+          "px-3 py-8 text-center text-sm text-muted-foreground"
+        )}
+      >
         No cars on track yet. Start a session in the game and the running order
         fills in here.
       </div>
@@ -46,22 +54,30 @@ export function RunningOrder(): ReactElement {
   return (
     <div
       className={cn(
-        "border bg-card transition-opacity",
+        cardClassName,
+        "transition-opacity",
         !isConnected && "opacity-60"
       )}
     >
-      <Table>
+      <Table className="table-fixed font-mono">
+        <colgroup className="font-mono text-sm">
+          {runningOrderColumnWidths.map((width, index) => (
+            <col key={index} style={{ width }} />
+          ))}
+        </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className={headingClassName}>Pos</TableHead>
-            <TableHead className={headingClassName} />
+            <TableHead className={cn(headingClassName, "pl-3")}>
+              <span className="sr-only">Position</span>
+            </TableHead>
+            <TableHead className="p-0" />
             <TableHead className={cn(headingClassName, "text-left")}>
               Driver
             </TableHead>
             <TableHead className={headingClassName}>Interval</TableHead>
             <TableHead className={headingClassName}>Gap</TableHead>
             <TableHead className={headingClassName}>Last Lap</TableHead>
-            <TableHead className={headingClassName}>
+            <TableHead className={cn(headingClassName, "pr-3")}>
               <span className="sr-only">Status</span>
             </TableHead>
           </TableRow>

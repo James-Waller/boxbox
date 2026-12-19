@@ -14,7 +14,10 @@ export function TimingCell({
 }: TimingCellProps): ReactElement {
   return (
     <TableCell
-      className={cn("w-28 py-0 text-right font-mono tabular-nums", className)}
+      className={cn(
+        "overflow-hidden px-1.5 py-0 text-right tabular-nums",
+        className
+      )}
     >
       {children}
     </TableCell>

@@ -28,7 +28,7 @@ try
     using TelemetryReplay replay = TelemetryReplay.Open(folder);
     Console.WriteLine($"Playing {folder} {(replay.HasNames ? "with names" : "without names")} to UDP port {port}. Press Ctrl+C to stop");
 
-    await foreach (ReadOnlyMemory<byte> packet in replay.ReadPacketsAsync(ReplayPace.Recorded, stopSource.Token))
+    await foreach (ReadOnlyMemory<byte> packet in replay.ReadPacketsAsync(stopSource.Token))
     {
         await sender.SendToAsync(packet, boxBox, stopSource.Token);
         sentCount++;

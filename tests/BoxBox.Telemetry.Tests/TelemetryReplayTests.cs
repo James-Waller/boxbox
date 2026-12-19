@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using BoxBox.Domain.Changes;
 using BoxBox.Domain.Updates;
+using BoxBox.Telemetry.Replaying;
 using BoxBox.Telemetry.Testing;
 using BoxBox.Telemetry.Tests.Support;
 using Xunit;
@@ -38,7 +39,7 @@ public sealed class TelemetryReplayTests
     }
 
     [Fact]
-    public async Task RecordedPaceTakesAtLeastAsLongAsTheRecordingAsync()
+    public async Task PlayingPacketsTakesAtLeastAsLongAsTheRecordingAsync()
     {
         TimeSpan span = TimeSpan.FromMilliseconds(300);
         RecordingFiles files = RecordingFiles.Write(
@@ -47,7 +48,7 @@ public sealed class TelemetryReplayTests
         using TelemetryReplay replay = new(new MemoryStream(files.Telemetry), null);
         Stopwatch stopwatch = Stopwatch.StartNew();
 
-        int count = await replay.ReadPacketsAsync(ReplayPace.Recorded, TestContext.Current.CancellationToken).CountAsync(TestContext.Current.CancellationToken);
+        int count = await replay.ReadPacketsAsync(TestContext.Current.CancellationToken).CountAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(3, count);
         Assert.True(stopwatch.Elapsed >= span, $"Replay took {stopwatch.Elapsed}");

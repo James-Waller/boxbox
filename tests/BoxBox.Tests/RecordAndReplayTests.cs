@@ -5,6 +5,7 @@ using BoxBox.Domain.Models;
 using BoxBox.Live;
 using BoxBox.Telemetry;
 using BoxBox.Telemetry.Recording;
+using BoxBox.Telemetry.Replaying;
 using BoxBox.Telemetry.Testing;
 using BoxBox.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;

@@ -4,6 +4,7 @@ using BoxBox.Domain.Changes;
 using BoxBox.Telemetry.Formats;
 using BoxBox.Telemetry.Receiving;
 using BoxBox.Telemetry.Recording;
+using BoxBox.Telemetry.Replaying;
 using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry;
@@ -37,9 +38,9 @@ public sealed class TelemetryReplay : IDisposable
         return new TelemetryReplay(telemetry, identity);
     }
 
-    public async IAsyncEnumerable<ReadOnlyMemory<byte>> ReadPacketsAsync(ReplayPace pace, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<ReadOnlyMemory<byte>> ReadPacketsAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await foreach (ReceivedPacket packet in ReadPacedAsync(pace, cancellationToken))
+        await foreach (PacedPacket packet in ReadPacedAsync(ReplayPace.Recorded, cancellationToken))
         {
             yield return packet.Data;
         }
@@ -52,7 +53,7 @@ public sealed class TelemetryReplay : IDisposable
 
     private static long ToStopwatchTicks(TimeSpan elapsed) => (long)(elapsed.TotalSeconds * Stopwatch.Frequency);
 
-    private async IAsyncEnumerable<ReceivedPacket> ReadPacedAsync(ReplayPace pace, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async IAsyncEnumerable<PacedPacket> ReadPacedAsync(ReplayPace pace, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         long startTimestamp = Stopwatch.GetTimestamp();
 
@@ -65,17 +66,17 @@ public sealed class TelemetryReplay : IDisposable
                 await Task.Delay(untilDue, cancellationToken);
             }
 
-            yield return new ReceivedPacket(packet.Data, startTimestamp + ToStopwatchTicks(packet.Elapsed), SessionStamp: default);
+            yield return new PacedPacket(packet.Data, startTimestamp + ToStopwatchTicks(packet.Elapsed));
         }
     }
 
-    private async IAsyncEnumerable<ReceivedPacket> StampSessionsAsync(IAsyncEnumerable<ReceivedPacket> packets)
+    private async IAsyncEnumerable<ReceivedPacket> StampSessionsAsync(IAsyncEnumerable<PacedPacket> packets)
     {
         SessionTracker sessionTracker = new(_parsers);
 
-        await foreach (ReceivedPacket packet in packets)
+        await foreach (PacedPacket packet in packets)
         {
-            yield return packet with { SessionStamp = sessionTracker.Stamp(packet.Data.Span) };
+            yield return new ReceivedPacket(packet.Data, packet.StopwatchTimestamp, sessionTracker.Stamp(packet.Data.Span));
         }
     }
 }

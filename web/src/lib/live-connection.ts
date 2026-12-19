@@ -2,7 +2,6 @@ import {
   HubConnectionBuilder,
   HubConnectionState,
   LogLevel,
-  type ISubscription,
 } from "@microsoft/signalr"
 
 import type { LiveMessage } from "@/lib/live-message"
@@ -23,21 +22,21 @@ export function connectToBoxBox(): void {
     })
     .configureLogging(LogLevel.Warning)
     .build()
-  let subscription: ISubscription<LiveMessage> | null = null
+  let reading = 0
 
-  function streamLive(): void {
-    subscription?.dispose()
-    subscription = connection.stream<LiveMessage>("StreamLive").subscribe({
-      next: applyMessage,
-      complete: () => undefined,
-      error: () => {
-        setTimeout(() => {
-          if (connection.state === HubConnectionState.Connected) {
-            streamLive()
-          }
-        }, retryDelayMs)
-      },
-    })
+  async function readLive(): Promise<void> {
+    const read = ++reading
+
+    while (
+      read === reading &&
+      connection.state === HubConnectionState.Connected
+    ) {
+      try {
+        applyMessage(await connection.invoke<LiveMessage>("ReadNext"))
+      } catch {
+        await wait(retryDelayMs)
+      }
+    }
   }
 
   async function start(): Promise<void> {
@@ -45,7 +44,7 @@ export function connectToBoxBox(): void {
       try {
         await connection.start()
         setConnection("connected")
-        streamLive()
+        void readLive()
         return
       } catch {
         await wait(retryDelayMs)
@@ -58,7 +57,7 @@ export function connectToBoxBox(): void {
   })
   connection.onreconnected(() => {
     setConnection("connected")
-    streamLive()
+    void readLive()
   })
   connection.onclose(() => {
     setConnection("reconnecting")

@@ -6,7 +6,15 @@ internal sealed class LiveHub(LiveFeed feed) : Hub
 {
     public const string Path = "/api/live";
 
-    public const int SendBufferBytes = 16 * 1024;
+    [HubMethodName("ReadNext")]
+    public Task<LiveMessage> ReadNextAsync()
+    {
+        if (!Context.Items.TryGetValue(typeof(LiveReader), out object? item) || item is not LiveReader liveReader)
+        {
+            liveReader = feed.CreateReader();
+            Context.Items[typeof(LiveReader)] = liveReader;
+        }
 
-    public IAsyncEnumerable<LiveMessage> StreamLive(CancellationToken cancellationToken) => feed.ReadMessagesAsync(cancellationToken);
+        return liveReader.ReadNextAsync(Context.ConnectionAborted);
+    }
 }

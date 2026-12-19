@@ -46,7 +46,7 @@ app.UseWhen(context => context.Request.Path.StartsWithSegments(LiveHub.Path), li
 
 app.MapHealthChecks("/health", new() { ResponseWriter = HealthResponseWriter.WriteAsync });
 
-app.MapHub<LiveHub>(LiveHub.Path, options => options.TransportMaxBufferSize = LiveHub.SendBufferBytes);
+app.MapHub<LiveHub>(LiveHub.Path);
 
 app.Map("/api/{**path}", () => Results.NotFound());
 

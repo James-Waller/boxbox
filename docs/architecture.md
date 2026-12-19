@@ -116,14 +116,17 @@ The session store combines what the game sends into one live session, once, in t
 
 A device that connects gets the current state first, so one that reconnects catches up from it rather than from the messages it missed.
 
+Each device asks for its next message once it has the last, and gets whatever has changed since, so a slow device skips ticks rather than working through a queue of old ones.
+
 **Why**:
 
 - Combining once means the engineer's calculations run once rather than in every browser, and every device agrees.
 - The game sends many packet types at up to 60Hz. A fixed tick gives browsers a steady rate that a tablet on Wi-Fi can keep up with, whatever the game sends, and each snapshot replaces the last, so one that arrives late or not at all costs nothing.
 - Slow data changes rarely, so pushing it only when it changes keeps it off the tick.
 - Catching up from the current state means the server keeps no history of messages to replay.
+- Asking for each message, rather than having them pushed, keeps network buffers from filling with old snapshots: a pushed stream left a paused browser hundreds of stale messages to work through once it resumed.
 
-**Trade-off**: fast data reaches browsers up to one tick late, and each snapshot resends values that haven't changed.
+**Trade-off**: fast data reaches browsers up to one tick late, a device whose round trip takes longer than a tick gets fewer snapshots, and each snapshot resends values that haven't changed.
 
 ---
 

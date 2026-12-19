@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using BoxBox.Domain.Models;
 using BoxBox.Live;
 using BoxBox.Telemetry;
@@ -42,19 +41,10 @@ internal sealed class LiveFeed : BackgroundService
 
     public LiveState Latest => Volatile.Read(ref _latest);
 
-    public async IAsyncEnumerable<LiveMessage> ReadMessagesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        LiveState? sent = null;
+    public LiveReader CreateReader() => new(this);
 
-        for (LiveState state = Latest; ; state = await Volatile.Read(ref _next).Task.WaitAsync(cancellationToken))
-        {
-            if (LiveMessage.TryCreate(sent, state) is { } message)
-            {
-                yield return message;
-                sent = state;
-            }
-        }
-    }
+    public Task<LiveState> WaitForNextStateAsync(CancellationToken cancellationToken) =>
+        Volatile.Read(ref _next).Task.WaitAsync(cancellationToken);
 
     public override void Dispose()
     {

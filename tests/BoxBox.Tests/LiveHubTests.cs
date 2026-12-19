@@ -88,12 +88,7 @@ public sealed class LiveHubTests
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         stop.CancelAfter(s_patience);
 
-        await foreach (JsonElement message in connection.StreamAsync<JsonElement>(nameof(LiveHub.StreamLive), stop.Token))
-        {
-            return message;
-        }
-
-        throw new InvalidOperationException("The stream ended without a message");
+        return await connection.InvokeAsync<JsonElement>("ReadNext", stop.Token);
     }
 
     private static RunningOrderEntry Entry(int position, PitStatus pitStatus) =>

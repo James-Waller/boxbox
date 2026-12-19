@@ -30,12 +30,12 @@ public sealed class LiveFeedTests : IAsyncLifetime
 
     private readonly LiveFeed _feed;
 
-    private readonly IAsyncEnumerator<LiveMessage> _messages;
+    private readonly LiveReader _reader;
 
     public LiveFeedTests()
     {
         _feed = new LiveFeed(_store, new TelemetryListener(new TelemetryListenerOptions(), () => throw new InvalidOperationException("The listener never starts")), _time);
-        _messages = _feed.ReadMessagesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        _reader = _feed.CreateReader();
     }
 
     public async ValueTask InitializeAsync() => await _feed.StartAsync(TestContext.Current.CancellationToken);
@@ -56,13 +56,10 @@ public sealed class LiveFeedTests : IAsyncLifetime
         _store.Apply(RunningOrder(playerCarIndex: 1, Entry(position: 2), Entry(position: 1)));
         _store.Apply(new DriversUpdate(SessionId, [s_driver, null]));
         await TickAsync();
-        IAsyncEnumerator<LiveMessage> messages = _feed.ReadMessagesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        Task<LiveMessage> read = _feed.CreateReader().ReadNextAsync(TestContext.Current.CancellationToken);
 
-        ValueTask<bool> moved = messages.MoveNextAsync();
-
-        Assert.True(moved.IsCompleted, "A new connection's first message mustn't wait for a tick");
-        await moved;
-        LiveMessage message = messages.Current;
+        Assert.True(read.IsCompleted, "A new connection's first message mustn't wait for a tick");
+        LiveMessage message = await read;
         Assert.Equal([(0, 2), (1, 1)], message.Snapshot.Cars.Select(car => (car.CarIndex, car.Position)));
         Assert.Equal(1, message.Drivers?.PlayerCarIndex);
         DriverEntry driver = Assert.Single(message.Drivers!.Cars);
@@ -79,12 +76,12 @@ public sealed class LiveFeedTests : IAsyncLifetime
         await ReadAsync();
         _store.Apply(RunningOrder(playerCarIndex: null, Entry(position: 3)));
 
-        ValueTask<bool> moved = _messages.MoveNextAsync();
-        Assert.False(moved.IsCompleted, "The snapshot mustn't be sent before the tick");
+        Task<LiveMessage> read = _reader.ReadNextAsync(TestContext.Current.CancellationToken);
+        Assert.False(read.IsCompleted, "The snapshot mustn't be sent before the tick");
         await TickAsync();
-        await moved.AsTask().WaitAsync(s_patience, TestContext.Current.CancellationToken);
+        LiveMessage message = await read.WaitAsync(s_patience, TestContext.Current.CancellationToken);
 
-        Assert.Equal(3, Assert.Single(_messages.Current.Snapshot.Cars).Position);
+        Assert.Equal(3, Assert.Single(message.Snapshot.Cars).Position);
     }
 
     [Fact]
@@ -100,12 +97,10 @@ public sealed class LiveFeedTests : IAsyncLifetime
             await TickAsync();
         }
 
-        ValueTask<bool> moved = _messages.MoveNextAsync();
-        Assert.False(moved.IsCompleted, "A reader that falls behind waits for the next tick rather than reading old ones");
-        await TickAsync();
-        await moved.AsTask().WaitAsync(s_patience, TestContext.Current.CancellationToken);
-        Assert.Equal(5, Assert.Single(_messages.Current.Snapshot.Cars).Position);
-        Assert.False(_messages.MoveNextAsync().AsTask().IsCompleted, "Nothing should be queued behind the latest snapshot");
+        Task<LiveMessage> read = _reader.ReadNextAsync(TestContext.Current.CancellationToken);
+        Assert.True(read.IsCompleted, "A reader that falls behind gets the latest snapshot at once");
+        Assert.Equal(5, Assert.Single((await read).Snapshot.Cars).Position);
+        Assert.False(_reader.ReadNextAsync(TestContext.Current.CancellationToken).IsCompleted, "Nothing should be queued behind the latest snapshot");
     }
 
     [Fact]
@@ -119,7 +114,7 @@ public sealed class LiveFeedTests : IAsyncLifetime
         await TickAsync();
         await TickAsync();
 
-        Assert.False(_messages.MoveNextAsync().AsTask().IsCompleted);
+        Assert.False(_reader.ReadNextAsync(TestContext.Current.CancellationToken).IsCompleted);
     }
 
     [Fact]
@@ -226,16 +221,14 @@ public sealed class LiveFeedTests : IAsyncLifetime
 
     private async Task<LiveMessage> ReadAsync()
     {
-        Assert.True(await _messages.MoveNextAsync().AsTask().WaitAsync(s_patience, TestContext.Current.CancellationToken));
-        return _messages.Current;
+        return await _reader.ReadNextAsync(TestContext.Current.CancellationToken).WaitAsync(s_patience, TestContext.Current.CancellationToken);
     }
 
     private async Task<LiveMessage> ReadAfterTickAsync()
     {
-        ValueTask<bool> moved = _messages.MoveNextAsync();
+        Task<LiveMessage> read = _reader.ReadNextAsync(TestContext.Current.CancellationToken);
         await TickAsync();
-        Assert.True(await moved.AsTask().WaitAsync(s_patience, TestContext.Current.CancellationToken));
-        return _messages.Current;
+        return await read.WaitAsync(s_patience, TestContext.Current.CancellationToken);
     }
 
     private sealed class FakeTimeAppFactory(TimeProvider time) : IsolatedAppFactory

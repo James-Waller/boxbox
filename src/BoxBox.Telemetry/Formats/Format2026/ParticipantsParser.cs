@@ -39,7 +39,7 @@ internal sealed class ParticipantsParser : PacketParser<PacketParticipantsData>
         new(
             Name: DecodeName(participant.Name),
             TeamName: TeamNames.TryFind(participant.TeamId),
-            LiveryColour: ToLiveryColour(participant),
+            LiveryColours: ToLiveryColours(participant),
             RaceNumber: participant.RaceNumber == 0 ? null : participant.RaceNumber,
             IsAiControlled: participant.AiControlled != 0,
             IsTelemetryVisible: participant.YourTelemetry != 0
@@ -54,14 +54,17 @@ internal sealed class ParticipantsParser : PacketParser<PacketParticipantsData>
         return text.IsEmpty ? null : Encoding.UTF8.GetString(text);
     }
 
-    private static RgbColour? ToLiveryColour(in ParticipantData participant)
+    private static ImmutableArray<RgbColour> ToLiveryColours(in ParticipantData participant)
     {
-        if (participant.NumColours == 0)
+        ReadOnlySpan<LiveryColour> colours = participant.LiveryColours;
+        int count = Math.Min(participant.NumColours, colours.Length);
+        ImmutableArray<RgbColour>.Builder liveryColours = ImmutableArray.CreateBuilder<RgbColour>(count);
+
+        foreach (LiveryColour colour in colours[..count])
         {
-            return null;
+            liveryColours.Add(new RgbColour(colour.Red, colour.Green, colour.Blue));
         }
 
-        LiveryColour first = participant.LiveryColours[0];
-        return new RgbColour(first.Red, first.Green, first.Blue);
+        return liveryColours.MoveToImmutable();
     }
 }

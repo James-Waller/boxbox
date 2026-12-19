@@ -245,10 +245,30 @@ public sealed class LapDataParserTests
         Assert.Empty(_failures);
     }
 
-    private RunningOrderUpdate Parse(params LapDataFields[] cars) =>
-        Assert.IsType<RunningOrderUpdate>(_parser.Parse(SpecPacketBuilder.BuildLapData(new() { SessionUid = SessionUid }, cars), _failures.Add));
+    [Fact]
+    public void PlayersCarComesFromTheHeader()
+    {
+        RunningOrderUpdate update = Parse(new HeaderFields { SessionUid = SessionUid, PlayerCarIndex = 21 }, new LapDataFields());
 
-    private void AssertUnknownValueReported(string fieldName, string fieldValue, int carIndex)
+        Assert.Equal(21, update.PlayerCarIndex);
+        Assert.Empty(_failures);
+    }
+
+    [Fact]
+    public void PlayersCarBeyondTheSlotsIsReportedAndNull()
+    {
+        RunningOrderUpdate update = Parse(new HeaderFields { SessionUid = SessionUid, PlayerCarIndex = 255 }, new LapDataFields());
+
+        Assert.Null(update.PlayerCarIndex);
+        AssertUnknownValueReported("m_playerCarIndex", "255", carIndex: null);
+    }
+
+    private RunningOrderUpdate Parse(params LapDataFields[] cars) => Parse(new HeaderFields { SessionUid = SessionUid }, cars);
+
+    private RunningOrderUpdate Parse(HeaderFields header, params LapDataFields[] cars) =>
+        Assert.IsType<RunningOrderUpdate>(_parser.Parse(SpecPacketBuilder.BuildLapData(header, cars), _failures.Add));
+
+    private void AssertUnknownValueReported(string fieldName, string fieldValue, int? carIndex)
     {
         ReadFailedEventArgs failure = Assert.Single(_failures);
         Assert.Equal(ReadFailure.UnknownValue, failure.Failure);

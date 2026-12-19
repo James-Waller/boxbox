@@ -43,9 +43,9 @@ internal sealed class PacketRouter(ParserLookup parsers, ReportReadFailure repor
 
     public SessionUpdate? Route(ReadOnlySpan<byte> packet)
     {
-        if (!parsers.TryFindParser(packet, out IFormatParser? parser, out ReadFailure failure))
+        if (!parsers.TryFindParser(packet, out IFormatParser? parser, out ReadFailure? failure))
         {
-            Fail(new(failure)
+            Fail(new(failure.Value)
             {
                 PacketFormat = ParserLookup.ReadPacketFormat(packet),
                 PacketSizeBytes = failure == ReadFailure.TooShort ? packet.Length : null,

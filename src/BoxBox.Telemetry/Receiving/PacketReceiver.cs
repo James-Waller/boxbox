@@ -18,7 +18,7 @@ internal sealed class PacketReceiver : IDisposable
 
     private readonly IPEndPoint _endpoint;
 
-    private readonly Channel<ReceivedPacket> _packets;
+    private readonly ChannelWriter<ReceivedPacket> _live;
 
     private readonly ChannelWriter<ReceivedPacket> _recording;
 
@@ -40,24 +40,16 @@ internal sealed class PacketReceiver : IDisposable
 
     private long _receivedCount;
 
-    private long _droppedCount;
-
     public PacketReceiver(
         IPEndPoint endpoint,
         ParserLookup parsers,
+        ChannelWriter<ReceivedPacket> live,
         ChannelWriter<ReceivedPacket> recording,
         TelemetryListenerSettings settings,
         ReportState report)
     {
         _endpoint = endpoint;
-        _packets = Channel.CreateBounded<ReceivedPacket>(
-            new BoundedChannelOptions(settings.BacklogCapacity)
-            {
-                FullMode = BoundedChannelFullMode.DropOldest,
-                SingleReader = true,
-                SingleWriter = true,
-            },
-            _ => Interlocked.Increment(ref _droppedCount));
+        _live = live;
         _recording = recording;
         _sessionTracker = new SessionTracker(parsers);
         _retryInterval = settings.RetryInterval;
@@ -66,11 +58,7 @@ internal sealed class PacketReceiver : IDisposable
         _thread = new Thread(Run) { IsBackground = true, Name = "BoxBox telemetry receive" };
     }
 
-    public ChannelReader<ReceivedPacket> Packets => _packets.Reader;
-
     public long ReceivedCount => Interlocked.Read(ref _receivedCount);
-
-    public long DroppedCount => Interlocked.Read(ref _droppedCount);
 
     public void Start() => _thread.Start();
 
@@ -88,7 +76,8 @@ internal sealed class PacketReceiver : IDisposable
             _thread.Join();
         }
 
-        _packets.Writer.TryComplete();
+        _live.TryComplete();
+        _recording.TryComplete();
         _stopSource.Dispose();
     }
 
@@ -224,7 +213,7 @@ internal sealed class PacketReceiver : IDisposable
             long stopwatchTimestamp = Stopwatch.GetTimestamp();
             Interlocked.Increment(ref _receivedCount);
             ReceivedPacket packet = new(datagram.ToArray(), stopwatchTimestamp, _sessionTracker.Stamp(datagram));
-            _packets.Writer.TryWrite(packet);
+            _live.TryWrite(packet);
             _recording.TryWrite(packet);
         }
     }

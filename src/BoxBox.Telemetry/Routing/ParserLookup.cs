@@ -11,7 +11,7 @@ internal sealed class ParserLookup(IEnumerable<IFormatParser> parsers)
     public static ushort? ReadPacketFormat(ReadOnlySpan<byte> packet) =>
         packet.Length >= sizeof(ushort) ? BinaryPrimitives.ReadUInt16LittleEndian(packet) : null;
 
-    public bool TryFindParser(ReadOnlySpan<byte> packet, [NotNullWhen(true)] out IFormatParser? parser, out ReadFailure failure)
+    public bool TryFindParser(ReadOnlySpan<byte> packet, [NotNullWhen(true)] out IFormatParser? parser, [NotNullWhen(false)] out ReadFailure? failure)
     {
         parser = null;
 
@@ -34,7 +34,7 @@ internal sealed class ParserLookup(IEnumerable<IFormatParser> parsers)
         }
 
         parser = found;
-        failure = default;
+        failure = null;
         return true;
     }
 }

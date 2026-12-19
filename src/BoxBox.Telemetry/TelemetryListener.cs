@@ -1,5 +1,6 @@
 using System.Net;
 using System.Runtime.CompilerServices;
+using System.Threading.Channels;
 using BoxBox.Domain.Changes;
 using BoxBox.Telemetry.Listening;
 using BoxBox.Telemetry.Receiving;
@@ -10,6 +11,8 @@ namespace BoxBox.Telemetry;
 
 public sealed class TelemetryListener : IAsyncDisposable
 {
+    private readonly Channel<ReceivedPacket> _livePackets;
+
     private readonly PacketReceiver _receiver;
 
     private readonly SessionRecorder _recorder;
@@ -17,6 +20,8 @@ public sealed class TelemetryListener : IAsyncDisposable
     private readonly PacketRouter _router;
 
     private readonly Lazy<Task> _stopping;
+
+    private long _droppedCount;
 
     private int _hasStarted;
 
@@ -40,9 +45,17 @@ public sealed class TelemetryListener : IAsyncDisposable
         ParserLookup parsers = new(settings.Parsers);
         IPEndPoint endpoint = new(options.ListenOnNetwork ? IPAddress.Any : IPAddress.Loopback, options.Port);
         _port = options.Port;
+        _livePackets = Channel.CreateBounded<ReceivedPacket>(
+            new BoundedChannelOptions(settings.BacklogCapacity)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+                SingleWriter = true,
+            },
+            _ => Interlocked.Increment(ref _droppedCount));
         _router = new PacketRouter(parsers, RaiseReadFailed);
         _recorder = new SessionRecorder(openRecording, parsers, settings);
-        _receiver = new PacketReceiver(endpoint, parsers, _recorder.Packets, settings, Report);
+        _receiver = new PacketReceiver(endpoint, parsers, _livePackets.Writer, _recorder.Packets, settings, Report);
         _stopping = new Lazy<Task>(StopAsync);
     }
 
@@ -57,7 +70,7 @@ public sealed class TelemetryListener : IAsyncDisposable
     public TelemetryCounts Counts =>
         new(
             _receiver.ReceivedCount,
-            _receiver.DroppedCount,
+            Interlocked.Read(ref _droppedCount),
             _router.ParsedCount,
             _router.GetFailureCount(ReadFailure.UnsupportedFormat),
             _router.GetFailureCount(ReadFailure.TooShort),
@@ -94,7 +107,7 @@ public sealed class TelemetryListener : IAsyncDisposable
 
         try
         {
-            await foreach (SessionChange change in _router.RouteAllAsync(_receiver.Packets.ReadAllAsync(cancellationToken)))
+            await foreach (SessionChange change in _router.RouteAllAsync(_livePackets.Reader.ReadAllAsync(cancellationToken)))
             {
                 yield return change;
             }
@@ -116,7 +129,7 @@ public sealed class TelemetryListener : IAsyncDisposable
     private async Task StopAsync()
     {
         _receiver.Dispose();
-        await _recorder.DisposeAsync();
+        await _recorder.Completion;
         ChangeState(TelemetryListenerState.Stopped, error: null);
     }
 

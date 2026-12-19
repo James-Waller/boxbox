@@ -6,7 +6,7 @@ using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry.Recording;
 
-internal sealed class SessionRecorder : IAsyncDisposable
+internal sealed class SessionRecorder
 {
     private static readonly TimeSpan s_flushInterval = TimeSpan.FromSeconds(2);
 
@@ -19,8 +19,6 @@ internal sealed class SessionRecorder : IAsyncDisposable
     private readonly ParserLookup _parsers;
 
     private readonly TimeSpan _idleTimeout;
-
-    private Task _completion = Task.CompletedTask;
 
     private long _sessionNumber;
 
@@ -59,13 +57,9 @@ internal sealed class SessionRecorder : IAsyncDisposable
 
     public long FailedCount => Interlocked.Read(ref _failedCount);
 
-    public void Start() => _completion = Task.Run(RecordAsync);
+    public Task Completion { get; private set; } = Task.CompletedTask;
 
-    public async ValueTask DisposeAsync()
-    {
-        _packets.Writer.TryComplete();
-        await _completion;
-    }
+    public void Start() => Completion = Task.Run(RecordAsync);
 
     private static TimeSpan TimeLeft(TimeSpan interval, long sinceTimestamp)
     {
@@ -168,7 +162,7 @@ internal sealed class SessionRecorder : IAsyncDisposable
 
     private ReadOnlySpan<Range> FindIdentityRanges(ReadOnlySpan<byte> packet)
     {
-        if (_parsers.TryFindParser(packet, out IFormatParser? parser, out ReadFailure failure))
+        if (_parsers.TryFindParser(packet, out IFormatParser? parser, out ReadFailure? failure))
         {
             return parser.FindIdentityRanges(packet);
         }

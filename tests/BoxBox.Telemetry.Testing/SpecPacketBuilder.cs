@@ -24,13 +24,20 @@ public static class SpecPacketBuilder
         sizeof(byte) + (3 * sizeof(ushort)) + (3 * sizeof(byte)) + MaxParticipantNameBytesFromSpecConstants + (2 * sizeof(byte))
         + sizeof(ushort) + (2 * sizeof(byte)) + (LiveryColoursFromSpecFieldTable * LiveryColourSizeBytesFromSpecFieldTable);
 
+    public const int LobbyInfoDataSizeBytesFromSpecFieldTable =
+        sizeof(byte) + sizeof(ushort) + (2 * sizeof(byte)) + MaxParticipantNameBytesFromSpecConstants + (3 * sizeof(byte)) + sizeof(ushort) + sizeof(byte);
+
     public const byte LapDataPacketId = 2;
 
     public const byte ParticipantsPacketId = 4;
 
+    public const byte LobbyInfoPacketId = 9;
+
     public const int LapDataPacketSizeBytesFromSpecPacketTable = 1399;
 
     public const int ParticipantsPacketSizeBytesFromSpecPacketTable = 1470;
+
+    public const int LobbyInfoPacketSizeBytesFromSpecPacketTable = 1062;
 
     public static byte[] BuildHeader(HeaderFields header) => BuildPacket(header, HeaderSizeBytesFromSpecFieldTable);
 
@@ -84,6 +91,25 @@ public static class SpecPacketBuilder
         for (int carIndex = 0; carIndex < participants.Count; carIndex++)
         {
             WriteParticipant(packet.AsSpan(participantsStart + (carIndex * ParticipantDataSizeBytesFromSpecFieldTable)), participants[carIndex]);
+        }
+
+        return packet;
+    }
+
+    public static byte[] BuildLobbyInfo(HeaderFields header, byte numPlayers, IReadOnlyList<LobbyPlayerFields> players)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+        ArgumentNullException.ThrowIfNull(players);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(players.Count, MaxCarsFromSpecConstants);
+
+        int playersStart = HeaderSizeBytesFromSpecFieldTable + sizeof(byte);
+        byte[] packet = new byte[playersStart + (MaxCarsFromSpecConstants * LobbyInfoDataSizeBytesFromSpecFieldTable)];
+        WriteHeader(packet, header with { PacketId = LobbyInfoPacketId });
+        packet[HeaderSizeBytesFromSpecFieldTable] = numPlayers;
+
+        for (int playerIndex = 0; playerIndex < players.Count; playerIndex++)
+        {
+            WriteLobbyPlayer(packet.AsSpan(playersStart + (playerIndex * LobbyInfoDataSizeBytesFromSpecFieldTable)), players[playerIndex]);
         }
 
         return packet;
@@ -173,6 +199,21 @@ public static class SpecPacketBuilder
             writer.WriteUInt8(colour.Green);
             writer.WriteUInt8(colour.Blue);
         }
+    }
+
+    private static void WriteLobbyPlayer(Span<byte> destination, LobbyPlayerFields player)
+    {
+        SpecFieldWriter writer = new(destination);
+        writer.WriteUInt8(player.AiControlled);
+        writer.WriteUInt16(player.TeamId);
+        writer.WriteUInt8(player.Nationality);
+        writer.WriteUInt8(player.Platform);
+        writer.WriteText(player.Name, MaxParticipantNameBytesFromSpecConstants);
+        writer.WriteUInt8(player.CarNumber);
+        writer.WriteUInt8(player.YourTelemetry);
+        writer.WriteUInt8(player.ShowOnlineNames);
+        writer.WriteUInt16(player.TechLevel);
+        writer.WriteUInt8(player.ReadyStatus);
     }
 
     private ref struct SpecFieldWriter(Span<byte> destination)

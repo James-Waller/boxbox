@@ -55,6 +55,19 @@ dotnet vpk "[win]" pack --packId BoxBox --packTitle BoxBox --packVersion 0.0.1-l
 - Keep vpk, pinned in [.config/dotnet-tools.json](../.config/dotnet-tools.json), at the same version as the `Velopack` package.
 - CI and releases run the same steps through the [build-installer](actions/build-installer/action.yaml) action.
 
+### Playing a Recording
+
+`tools/BoxBox.Play` sends a recording to BoxBox's UDP port at the pace it was recorded, as the game would, so every screen can be seen moving without the game. Start the app, then from the repo root in a second terminal:
+
+```bash
+dotnet run --project tools/BoxBox.Play -- "<recording folder>"
+```
+
+- BoxBox records each session in a folder of its own under `BoxBox/Recordings/Unsaved` in the local application data folder, such as `%LocalAppData%\BoxBox\Recordings\Unsaved` on Windows.
+- The recording plays once, then the tool exits. Add `--port <port>` when BoxBox listens on a port other than 20777.
+- Names come from the folder's `identity.bbrec`. Without it, names are empty.
+- BoxBox records the played session again, like any race.
+
 ### Icons
 
 The icons are generated from the SVGs in [assets/brand](../assets/brand) whenever the web client builds or its dev server starts, so they're never committed. `npm run icons` from `web/` generates them on their own.

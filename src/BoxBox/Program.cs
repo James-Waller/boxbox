@@ -1,6 +1,7 @@
 using BoxBox.Browser;
 using BoxBox.Health;
 using BoxBox.Live;
+using BoxBox.Recording;
 using BoxBox.Telemetry;
 using Microsoft.Extensions.Options;
 using Velopack;
@@ -13,8 +14,12 @@ builder.Services.AddOptions<TelemetryListenerOptions>()
     .BindConfiguration("Telemetry")
     .ValidateDataAnnotations()
     .ValidateOnStart();
+builder.Services.AddSingleton<RecordingFolder>();
 builder.Services.AddSingleton(services =>
-    new TelemetryListener(services.GetRequiredService<IOptions<TelemetryListenerOptions>>().Value));
+    new TelemetryListener(
+        services.GetRequiredService<IOptions<TelemetryListenerOptions>>().Value,
+        services.GetRequiredService<RecordingFolder>().Create));
+builder.Services.AddHostedService<TelemetryListenerService>();
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<FailureLog>();
 builder.Services.AddSingleton<LiveLoopService>();

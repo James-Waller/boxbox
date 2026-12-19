@@ -8,5 +8,9 @@ internal interface IFormatParser
 
     int HeaderSizeBytes { get; }
 
+    ulong ReadSessionId(ReadOnlySpan<byte> packet);
+
+    ReadOnlySpan<Range> FindIdentityRanges(ReadOnlySpan<byte> packet);
+
     SessionUpdate? Parse(ReadOnlySpan<byte> packet, ReportReadFailure report);
 }

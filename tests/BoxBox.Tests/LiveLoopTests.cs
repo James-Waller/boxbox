@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
+using BoxBox.Domain.Changes;
 using BoxBox.Domain.Models;
 using BoxBox.Domain.Updates;
 using BoxBox.Live;
@@ -10,6 +11,7 @@ using BoxBox.Telemetry.Testing;
 using BoxBox.Tests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -87,6 +89,8 @@ public sealed class LiveLoopTests
         Assert.Equal(0, data.GetProperty("wrongSize").GetInt64());
         Assert.Equal(0, data.GetProperty("unknownValue").GetInt64());
         Assert.Equal(0, data.GetProperty("parserError").GetInt64());
+        Assert.Equal(0, data.GetProperty("recordingDropped").GetInt64());
+        Assert.Equal(0, data.GetProperty("recordingFailed").GetInt64());
         Assert.Equal(0, data.GetProperty("applyFailed").GetInt64());
     }
 
@@ -101,7 +105,7 @@ public sealed class LiveLoopTests
         Send(listener, SpecPacketBuilder.BuildLapData(header, [new() { CarPosition = 2, CurrentLapNum = 5 }, new() { CarPosition = 1, CurrentLapNum = 6 }]));
         await WaitUntilAsync(() => store.Current?.Cars.Length > 0);
         Send(listener, SpecPacketBuilder.BuildParticipants(header, numActiveCars: 2, [new() { Name = "Alex Testdriver", TeamId = 3 }, new() { Name = "Sam Placeholder", TeamId = 8 }]));
-        await WaitUntilAsync(() => store.Current?.Cars[1].Driver is not null);
+        await WaitUntilAsync(() => store.Current?.Cars is [_, { Driver: not null }, ..]);
 
         Session session = store.Current!;
         Assert.Equal(LiveSessionUid, session.SessionId);
@@ -123,7 +127,7 @@ public sealed class LiveLoopTests
 
         Send(listener, wrongSize);
         Send(listener, SpecPacketBuilder.BuildLapData(header, [new() { PitStatus = 9, CarPosition = 7 }]));
-        await WaitUntilAsync(() => store.Current?.Cars[0].Position == 7);
+        await WaitUntilAsync(() => store.Current?.Cars is [{ Position: 7 }, ..]);
         using HttpClient client = factory.CreateClient();
 
         JsonElement health = await HealthEndpoint.GetAsync(client);
@@ -141,19 +145,31 @@ public sealed class LiveLoopTests
         using RecordingLoggerProvider logs = new();
         SessionStore store = new();
         LiveLoopService liveLoop = new(
-            new TelemetryListener(new TelemetryListenerOptions()),
+            new TelemetryListener(new TelemetryListenerOptions(), () => throw new InvalidOperationException("The listener never starts")),
             store,
             new FailureLog(logs.CreateLogger<FailureLog>()),
             logs.CreateLogger<LiveLoopService>());
         Driver driver = new("Alex Testdriver", null, null, null, IsAiControlled: false, IsTelemetryVisible: true);
 
-        await liveLoop.ApplyUpdatesAsync(YieldEachAsync(new FailingUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
+        await liveLoop.ApplyChangesAsync(YieldEachAsync(new SessionStart(LiveSessionUid), new FailingUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
 
         Assert.Equal(1, liveLoop.ApplyFailedCount);
         Assert.Same(driver, store.Current?.Cars[0].Driver);
         LogEntry entry = Assert.Single(logs.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
         Assert.Contains(nameof(FailingUpdate), entry.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TelemetryListenerStartsBeforeTheLiveLoopAndStopsAfterIt()
+    {
+        using IsolatedAppFactory factory = new();
+
+        IHostedService[] hostedServices = [.. factory.Services.GetServices<IHostedService>()];
+
+        Assert.True(
+            Array.FindIndex(hostedServices, service => service is TelemetryListenerService) < Array.FindIndex(hostedServices, service => service is LiveLoopService),
+            "Hosted services start in the order they're registered and stop in reverse, so the listener must be registered first");
     }
 
     [Fact]
@@ -170,7 +186,7 @@ public sealed class LiveLoopTests
         Send(listener, wrongSize);
         Send(listener, SpecPacketBuilder.BuildParticipants(header, numActiveCars: 30, [new() { Name = Name }]));
         Send(listener, SpecPacketBuilder.BuildLapData(header, [new() { ResultStatus = 9 }]));
-        await WaitUntilAsync(() => store.Current?.Cars[0] is { Driver: not null, CurrentLap: not null });
+        await WaitUntilAsync(() => store.Current?.Cars is [{ Driver: not null, CurrentLap: not null }, ..]);
 
         Assert.Contains(factory.Logs.Entries, entry => entry.Category == typeof(FailureLog).FullName);
         Assert.DoesNotContain(factory.Logs.Entries, entry => $"{entry.Message} {entry.Exception}".Contains(Name, StringComparison.Ordinal));
@@ -189,12 +205,12 @@ public sealed class LiveLoopTests
         sender.SendTo(packet, new IPEndPoint(IPAddress.Loopback, listener.Port));
     }
 
-    private static async IAsyncEnumerable<SessionUpdate> YieldEachAsync(params SessionUpdate[] updates)
+    private static async IAsyncEnumerable<SessionChange> YieldEachAsync(params SessionChange[] changes)
     {
-        foreach (SessionUpdate update in updates)
+        foreach (SessionChange change in changes)
         {
             await Task.Yield();
-            yield return update;
+            yield return change;
         }
     }
 

@@ -1,3 +1,4 @@
+using BoxBox.Domain.Changes;
 using BoxBox.Domain.Models;
 using BoxBox.Domain.Updates;
 
@@ -9,15 +10,14 @@ internal sealed class SessionStore
 
     public Session? Current => Volatile.Read(ref _current);
 
-    public void Apply(SessionUpdate update)
+    public void Apply(SessionChange change)
     {
-        ArgumentNullException.ThrowIfNull(update);
+        Session session = change switch
+        {
+            SessionStart start => Session.Start(start.SessionId),
+            SessionUpdate update => Current?.Apply(update) ?? throw new InvalidOperationException($"A {update.GetType().Name} arrived before any session started"),
+        };
 
-        Session? current = Current;
-        Session session = current is not null && current.SessionId == update.SessionId
-            ? current
-            : Session.Start(update.SessionId);
-
-        Volatile.Write(ref _current, session.Apply(update));
+        Volatile.Write(ref _current, session);
     }
 }

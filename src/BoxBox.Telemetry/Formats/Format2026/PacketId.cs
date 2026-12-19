@@ -4,4 +4,5 @@ internal enum PacketId : byte
 {
     LapData = 2,
     Participants = 4,
+    LobbyInfo = 9,
 }

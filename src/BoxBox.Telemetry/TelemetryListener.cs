@@ -1,72 +1,62 @@
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
-using BoxBox.Domain.Updates;
-using BoxBox.Telemetry.Counting;
-using BoxBox.Telemetry.Formats;
+using BoxBox.Domain.Changes;
+using BoxBox.Telemetry.Listening;
 using BoxBox.Telemetry.Receiving;
+using BoxBox.Telemetry.Recording;
 using BoxBox.Telemetry.Routing;
 
 namespace BoxBox.Telemetry;
 
-public sealed class TelemetryListener
+public sealed class TelemetryListener : IAsyncDisposable
 {
-    internal const int DefaultBacklogCapacity = FastestPacketsPerSecond * BacklogSeconds;
+    private readonly Channel<ReceivedPacket> _livePackets;
 
-    private const int FastestPacketsPerSecond = 1_000;
+    private readonly PacketReceiver _receiver;
 
-    private const int BacklogSeconds = 30;
-
-    private static readonly TimeSpan s_defaultRetryInterval = TimeSpan.FromSeconds(5);
-
-    private readonly IPEndPoint _endpoint;
-
-    private readonly PacketCounters _counters = new();
+    private readonly SessionRecorder _recorder;
 
     private readonly PacketRouter _router;
 
-    private readonly Channel<ReceivedPacket> _backlog;
+    private readonly Lazy<Task> _stopping;
 
-    private readonly TimeSpan _retryInterval;
+    private long _droppedCount;
 
-    private readonly ReceiveDatagram _receive;
+    private int _hasStarted;
+
+    private int _isReadingChanges;
 
     private volatile int _state = (int)TelemetryListenerState.Starting;
 
     private volatile int _port;
 
-    public TelemetryListener(TelemetryListenerOptions options)
-        : this(
-            options,
-            PacketFormats.CreateSupportedParsers(),
-            DefaultBacklogCapacity,
-            s_defaultRetryInterval,
-            static (socket, buffer) => buffer[..socket.Receive(buffer)])
+    public TelemetryListener(TelemetryListenerOptions options, CreateRecordingFolder createRecordingFolder)
+        : this(options, OpenInNewFolders(createRecordingFolder), new TelemetryListenerSettings())
     {
     }
 
-    internal TelemetryListener(
-        TelemetryListenerOptions options,
-        IEnumerable<IFormatParser> parsers,
-        int backlogCapacity,
-        TimeSpan retryInterval,
-        ReceiveDatagram receive)
+    internal TelemetryListener(TelemetryListenerOptions options, OpenRecording openRecording, TelemetryListenerSettings settings)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(openRecording);
+        ArgumentNullException.ThrowIfNull(settings);
 
-        _endpoint = new IPEndPoint(options.ListenOnNetwork ? IPAddress.Any : IPAddress.Loopback, options.Port);
+        ParserLookup parsers = new(settings.Parsers);
+        IPEndPoint endpoint = new(options.ListenOnNetwork ? IPAddress.Any : IPAddress.Loopback, options.Port);
         _port = options.Port;
-        _router = new PacketRouter(parsers, _counters, RaiseReadFailed);
-        _retryInterval = retryInterval;
-        _receive = receive;
-        _backlog = Channel.CreateBounded<ReceivedPacket>(
-            new BoundedChannelOptions(backlogCapacity)
+        _livePackets = Channel.CreateBounded<ReceivedPacket>(
+            new BoundedChannelOptions(settings.BacklogCapacity)
             {
                 FullMode = BoundedChannelFullMode.DropOldest,
                 SingleReader = true,
                 SingleWriter = true,
             },
-            _ => _counters.IncrementDroppedCount());
+            _ => Interlocked.Increment(ref _droppedCount));
+        _router = new PacketRouter(parsers, RaiseReadFailed);
+        _recorder = new SessionRecorder(openRecording, parsers, settings);
+        _receiver = new PacketReceiver(endpoint, parsers, _livePackets.Writer, _recorder.Packets, settings, Report);
+        _stopping = new Lazy<Task>(StopAsync);
     }
 
     public event EventHandler<TelemetryListenerStateChangedEventArgs>? StateChanged;
@@ -77,47 +67,70 @@ public sealed class TelemetryListener
 
     public int Port => _port;
 
-    public TelemetryCounts Counts => _counters.TakeSnapshot();
+    public TelemetryCounts Counts =>
+        new(
+            _receiver.ReceivedCount,
+            Interlocked.Read(ref _droppedCount),
+            _router.ParsedCount,
+            _router.GetFailureCount(ReadFailure.UnsupportedFormat),
+            _router.GetFailureCount(ReadFailure.TooShort),
+            _router.GetFailureCount(ReadFailure.WrongSize),
+            _router.GetFailureCount(ReadFailure.UnknownValue),
+            _router.GetFailureCount(ReadFailure.ParserError),
+            _recorder.DroppedCount,
+            _recorder.FailedCount);
 
-    public async IAsyncEnumerable<SessionUpdate> ReadUpdatesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    public void Start()
     {
         if (!BitConverter.IsLittleEndian)
         {
             throw new PlatformNotSupportedException("BoxBox reads the game's little-endian packets directly, so it can't run on a big-endian machine");
         }
 
+        ObjectDisposedException.ThrowIf(_stopping.IsValueCreated, this);
+
+        if (Interlocked.Exchange(ref _hasStarted, 1) == 1)
+        {
+            throw new InvalidOperationException("The listener has already started");
+        }
+
+        _recorder.Start();
+        _receiver.Start();
+    }
+
+    public async IAsyncEnumerable<SessionChange> ReadChangesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        if (Interlocked.Exchange(ref _isReadingChanges, 1) == 1)
+        {
+            throw new InvalidOperationException("The listener's changes are already being read");
+        }
+
         try
         {
-            using UdpReceiveLoop receiveLoop = new(_endpoint, _backlog.Writer, _counters, _retryInterval, _receive, Report);
-            receiveLoop.Start();
-
-            while (await TryWaitForPacketsAsync(cancellationToken))
+            await foreach (SessionChange change in _router.RouteAllAsync(_livePackets.Reader.ReadAllAsync(cancellationToken)))
             {
-                while (!cancellationToken.IsCancellationRequested && _backlog.Reader.TryRead(out ReceivedPacket packet))
-                {
-                    if (_router.Route(packet.Data.Span) is SessionUpdate update)
-                    {
-                        yield return update;
-                    }
-                }
+                yield return change;
             }
         }
         finally
         {
-            ChangeState(TelemetryListenerState.Stopped, error: null);
+            Volatile.Write(ref _isReadingChanges, 0);
         }
     }
 
-    private async ValueTask<bool> TryWaitForPacketsAsync(CancellationToken cancellationToken)
+    public ValueTask DisposeAsync() => new(_stopping.Value);
+
+    private static OpenRecording OpenInNewFolders(CreateRecordingFolder createRecordingFolder)
     {
-        try
-        {
-            return await _backlog.Reader.WaitToReadAsync(cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            return false;
-        }
+        ArgumentNullException.ThrowIfNull(createRecordingFolder);
+        return () => RecordingStreams.Create(createRecordingFolder());
+    }
+
+    private async Task StopAsync()
+    {
+        _receiver.Dispose();
+        await _recorder.Completion;
+        ChangeState(TelemetryListenerState.Stopped, error: null);
     }
 
     private void RaiseReadFailed(ReadFailedEventArgs failure) => ReadFailed?.Invoke(this, failure);

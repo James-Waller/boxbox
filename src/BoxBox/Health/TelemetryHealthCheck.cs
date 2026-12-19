@@ -10,18 +10,7 @@ internal sealed class TelemetryHealthCheck(TelemetryListener listener, LiveLoopS
 
     public static HealthCheckResult Evaluate(TelemetryListenerState state, int port, TelemetryCounts counts, long applyFailedCount)
     {
-        Dictionary<string, object> data = new()
-        {
-            [nameof(TelemetryCounts.Received)] = counts.Received,
-            [nameof(TelemetryCounts.Dropped)] = counts.Dropped,
-            [nameof(TelemetryCounts.Parsed)] = counts.Parsed,
-            [nameof(TelemetryCounts.UnsupportedFormat)] = counts.UnsupportedFormat,
-            [nameof(TelemetryCounts.TooShort)] = counts.TooShort,
-            [nameof(TelemetryCounts.WrongSize)] = counts.WrongSize,
-            [nameof(TelemetryCounts.UnknownValue)] = counts.UnknownValue,
-            [nameof(TelemetryCounts.ParserError)] = counts.ParserError,
-            [ApplyFailed] = applyFailedCount,
-        };
+        Dictionary<string, object> data = ToData(counts, applyFailedCount);
 
         return state switch
         {
@@ -34,4 +23,20 @@ internal sealed class TelemetryHealthCheck(TelemetryListener listener, LiveLoopS
 
     public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
         Task.FromResult(Evaluate(listener.State, listener.Port, listener.Counts, liveLoop.ApplyFailedCount));
+
+    private static Dictionary<string, object> ToData(TelemetryCounts counts, long applyFailedCount) =>
+        new()
+        {
+            [nameof(TelemetryCounts.Received)] = counts.Received,
+            [nameof(TelemetryCounts.Dropped)] = counts.Dropped,
+            [nameof(TelemetryCounts.Parsed)] = counts.Parsed,
+            [nameof(TelemetryCounts.UnsupportedFormat)] = counts.UnsupportedFormat,
+            [nameof(TelemetryCounts.TooShort)] = counts.TooShort,
+            [nameof(TelemetryCounts.WrongSize)] = counts.WrongSize,
+            [nameof(TelemetryCounts.UnknownValue)] = counts.UnknownValue,
+            [nameof(TelemetryCounts.ParserError)] = counts.ParserError,
+            [nameof(TelemetryCounts.RecordingDropped)] = counts.RecordingDropped,
+            [nameof(TelemetryCounts.RecordingFailed)] = counts.RecordingFailed,
+            [ApplyFailed] = applyFailedCount,
+        };
 }

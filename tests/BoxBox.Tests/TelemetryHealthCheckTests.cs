@@ -35,7 +35,7 @@ public sealed class TelemetryHealthCheckTests
     [Fact]
     public void CountsAreReportedWithTheResult()
     {
-        TelemetryCounts counts = new(Received: 9, Dropped: 1, Parsed: 3, UnsupportedFormat: 1, TooShort: 0, WrongSize: 2, UnknownValue: 4, ParserError: 1);
+        TelemetryCounts counts = new(Received: 9, Dropped: 1, Parsed: 3, UnsupportedFormat: 1, TooShort: 0, WrongSize: 2, UnknownValue: 4, ParserError: 1, RecordingDropped: 5, RecordingFailed: 7);
 
         HealthCheckResult result = TelemetryHealthCheck.Evaluate(TelemetryListenerState.Listening, Port, counts, applyFailedCount: 6);
 
@@ -47,6 +47,8 @@ public sealed class TelemetryHealthCheckTests
         Assert.Equal(2L, result.Data[nameof(TelemetryCounts.WrongSize)]);
         Assert.Equal(4L, result.Data[nameof(TelemetryCounts.UnknownValue)]);
         Assert.Equal(1L, result.Data[nameof(TelemetryCounts.ParserError)]);
+        Assert.Equal(5L, result.Data[nameof(TelemetryCounts.RecordingDropped)]);
+        Assert.Equal(7L, result.Data[nameof(TelemetryCounts.RecordingFailed)]);
         Assert.Equal(6L, result.Data["ApplyFailed"]);
     }
 }

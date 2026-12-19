@@ -1,4 +1,4 @@
-using BoxBox.Domain.Updates;
+using BoxBox.Domain.Changes;
 using BoxBox.Telemetry;
 
 namespace BoxBox.Live;
@@ -40,12 +40,10 @@ internal sealed partial class FailureLog(ILogger<FailureLog> logger)
         }
     }
 
-    public void LogApplyFailure(SessionUpdate update, Exception error, ulong? sessionId)
+    public void LogApplyFailure(SessionChange change, Exception error, ulong? sessionId)
     {
-        ArgumentNullException.ThrowIfNull(update);
-
         LogLevel level = TryRecordFirst(new FailureKind.Apply(), sessionId) ? LogLevel.Warning : LogLevel.Debug;
-        LogApplyFailed(logger, level, error, update.GetType().Name);
+        LogApplyFailed(logger, level, error, change.Value?.GetType().Name);
     }
 
     private bool TryRecordFirst(FailureKind kind, ulong? sessionId)
@@ -77,8 +75,8 @@ internal sealed partial class FailureLog(ILogger<FailureLog> logger)
     [LoggerMessage(Message = "Reading the game's telemetry failed with {Failure}")]
     private static partial void LogOtherFailure(ILogger logger, LogLevel level, Exception? exception, ReadFailure failure);
 
-    [LoggerMessage(Message = "Skipped a {UpdateType}, as applying it to the live session failed")]
-    private static partial void LogApplyFailed(ILogger logger, LogLevel level, Exception exception, string updateType);
+    [LoggerMessage(Message = "Skipped a {ChangeType}, as applying it to the live session failed")]
+    private static partial void LogApplyFailed(ILogger logger, LogLevel level, Exception exception, string? changeType);
 
     private abstract record FailureKind
     {

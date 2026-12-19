@@ -1,4 +1,4 @@
-using BoxBox.Domain.Updates;
+using BoxBox.Domain.Changes;
 using BoxBox.Telemetry;
 
 namespace BoxBox.Live;
@@ -27,24 +27,32 @@ internal sealed partial class LiveLoopService : BackgroundService
 
     public long ApplyFailedCount => Interlocked.Read(ref _applyFailedCount);
 
-    internal async Task ApplyUpdatesAsync(IAsyncEnumerable<SessionUpdate> updates)
+    internal async Task ApplyChangesAsync(IAsyncEnumerable<SessionChange> changes)
     {
-        await foreach (SessionUpdate update in updates)
+        await foreach (SessionChange change in changes)
         {
             try
             {
-                _store.Apply(update);
+                _store.Apply(change);
             }
             catch (Exception exception)
             {
                 Interlocked.Increment(ref _applyFailedCount);
-                _failureLog.LogApplyFailure(update, exception, _store.Current?.SessionId);
+                _failureLog.LogApplyFailure(change, exception, _store.Current?.SessionId);
             }
         }
     }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        ApplyUpdatesAsync(_listener.ReadUpdatesAsync(stoppingToken));
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await ApplyChangesAsync(_listener.ReadChangesAsync(stoppingToken));
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
+    }
 
     private void LogStateChange(object? sender, TelemetryListenerStateChangedEventArgs change)
     {

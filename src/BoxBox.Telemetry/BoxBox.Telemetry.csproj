@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BoxBox.Telemetry.Tests" />
+    <InternalsVisibleTo Include="BoxBox.Tests" />
   </ItemGroup>
 
 </Project>

@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
-using BoxBox.Domain.Updates;
+using BoxBox.Domain.Changes;
 using BoxBox.Telemetry.Testing;
 using BoxBox.Telemetry.Tests.Support;
 using Xunit;
@@ -28,9 +28,24 @@ public sealed class TelemetryListenerTests
 
         await Wait.UntilAsync(() => running.Parser.Packets.Count == packets.Length);
         Assert.Equal(packets, running.Parser.Packets);
-        Assert.Equal(new TelemetryCounts(Received: 3, Dropped: 0, Parsed: 3, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0), running.Listener.Counts);
-        await Wait.UntilAsync(() => running.Updates.Count == packets.Length);
-        Assert.Equal<SessionUpdate>([new RecordedUpdate(1), new RecordedUpdate(2), new RecordedUpdate(3)], running.Updates);
+        Assert.Equal(new TelemetryCounts(Received: 3, Dropped: 0, Parsed: 3, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0, RecordingDropped: 0, RecordingFailed: 0), running.Listener.Counts);
+        await Wait.UntilAsync(() => running.Changes.Count == packets.Length + 1);
+        Assert.Equal<SessionChange>([new SessionStart(0), new RecordedUpdate(1), new RecordedUpdate(2), new RecordedUpdate(3)], running.Changes);
+    }
+
+    [Fact]
+    public async Task EachNewSessionIsAnnouncedBeforeItsFirstUpdateAsync()
+    {
+        await using RunningListener running = await RunningListener.StartListeningAsync();
+
+        running.SendToLoopback(SpecPacketBuilder.BuildHeader(new() { SessionUid = 1 }));
+        running.SendToLoopback(SpecPacketBuilder.BuildHeader(new() { SessionUid = 1 }));
+        running.SendToLoopback(SpecPacketBuilder.BuildHeader(new() { SessionUid = 2 }));
+
+        await Wait.UntilAsync(() => running.Changes.Count == 5);
+        Assert.Equal<SessionChange>(
+            [new SessionStart(1), new RecordedUpdate(1), new RecordedUpdate(2), new SessionStart(2), new RecordedUpdate(3)],
+            running.Changes);
     }
 
     [Fact]
@@ -164,7 +179,7 @@ public sealed class TelemetryListenerTests
 
         await Wait.UntilAsync(() => running.Listener.Counts.Received == schedule.Count);
         await Wait.UntilAsync(() => running.Parser.Packets.Count == 1);
-        Assert.Equal(new TelemetryCounts(Received: schedule.Count, Dropped: 0, Parsed: 0, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0), running.Listener.Counts);
+        Assert.Equal(new TelemetryCounts(Received: schedule.Count, Dropped: 0, Parsed: 0, UnsupportedFormat: 0, TooShort: 0, WrongSize: 0, UnknownValue: 0, ParserError: 0, RecordingDropped: 0, RecordingFailed: 0), running.Listener.Counts);
 
         running.Parser.Release();
 
@@ -197,7 +212,7 @@ public sealed class TelemetryListenerTests
     }
 
     [Fact]
-    public async Task CancellingStopsListeningAndFreesThePortAsync()
+    public async Task DisposingStopsListeningAndFreesThePortAsync()
     {
         RunningListener running = await RunningListener.StartListeningAsync();
         int port = running.Listener.Port;
@@ -211,7 +226,7 @@ public sealed class TelemetryListenerTests
     }
 
     [Fact]
-    public async Task CancellingWhileWaitingToRetryABusyPortStopsPromptlyAsync()
+    public async Task DisposingWhileWaitingToRetryABusyPortStopsPromptlyAsync()
     {
         using Socket holder = Network.HoldPort(IPAddress.Loopback);
         RunningListener running = RunningListener.Start(port: Network.GetLocalPort(holder), retryInterval: Timeout.InfiniteTimeSpan);
@@ -224,7 +239,7 @@ public sealed class TelemetryListenerTests
     }
 
     [Fact]
-    public async Task CancellingWhileWaitingToReopenAfterAReceiveErrorStopsPromptlyAsync()
+    public async Task DisposingWhileWaitingToReopenAfterAReceiveErrorStopsPromptlyAsync()
     {
         RunningListener running = RunningListener.Start(retryInterval: Timeout.InfiniteTimeSpan);
         await Wait.UntilAsync(() => running.Listener.State == TelemetryListenerState.Listening);
@@ -236,6 +251,50 @@ public sealed class TelemetryListenerTests
 
         Assert.True(running.Completion.IsCompletedSuccessfully);
         Assert.Equal(TelemetryListenerState.Stopped, running.Listener.State);
+    }
+
+    [Fact]
+    public async Task StartingTwiceIsRefusedAsync()
+    {
+        await using RunningListener running = await RunningListener.StartListeningAsync();
+
+        Assert.Throws<InvalidOperationException>(running.Listener.Start);
+    }
+
+    [Fact]
+    public async Task StartingAfterDisposingIsRefusedAsync()
+    {
+        TelemetryListener listener = new(new TelemetryListenerOptions { Port = 0 }, new MemoryRecordings().Open, new());
+
+        await listener.DisposeAsync();
+
+        Assert.Throws<ObjectDisposedException>(listener.Start);
+    }
+
+    [Fact]
+    public async Task ReadingChangesWhileTheyAreAlreadyBeingReadIsRefusedAsync()
+    {
+        await using RunningListener running = await RunningListener.StartListeningAsync();
+        await using IAsyncEnumerator<SessionChange> secondReader = running.Listener.ReadChangesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await secondReader.MoveNextAsync());
+    }
+
+    [Fact]
+    public async Task CancellingTheReadEndsItAndChangesCanBeReadAgainAsync()
+    {
+        await using RunningListener running = await RunningListener.StartListeningAsync(readsChanges: false);
+        using CancellationTokenSource stopSource = new();
+        Task<List<SessionChange>> firstRead = running.Listener.ReadChangesAsync(stopSource.Token).ToListAsync(TestContext.Current.CancellationToken).AsTask();
+
+        await stopSource.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => firstRead.WaitAsync(Wait.Patience, TestContext.Current.CancellationToken));
+        running.SendToLoopback(s_firstPacket);
+
+        await using IAsyncEnumerator<SessionChange> secondRead = running.Listener.ReadChangesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        Assert.True(await secondRead.MoveNextAsync());
+        Assert.Equal(new SessionStart(0), secondRead.Current);
+        Assert.Equal(TelemetryListenerState.Listening, running.Listener.State);
     }
 
     [Fact]

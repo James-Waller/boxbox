@@ -50,7 +50,11 @@ The process is built from four projects. `BoxBox`, `BoxBox.Telemetry` and `BoxBo
 | `BoxBox.Storage` | SQLite and the lifecycle of recording files. Database types are internal | Domain |
 | `BoxBox` | The host: the session store, notifications, networking, the HTTP server, the SignalR hub and the tray. It keeps its name, so `BoxBox.exe` and its paths don't change | All three |
 
-Each parser maps a packet to a domain update, and the session store merges updates into the live session. The host connects the two, so Telemetry and the session store never reference each other.
+Each parser maps a packet to a domain update. Telemetry emits those updates, with a session start before each new session, as session changes, and the session store applies them to the live session. The host connects the two, so Telemetry and the session store never reference each other.
+
+Telemetry's public entry is `TelemetryListener`, built from internal parts that each do one job: a receiver, the recorder and a router that turns packets into session changes.
+
+Development tools sit in `tools/`, apart from the app. `BoxBox.Play` plays a recording into BoxBox and references only Telemetry, using its public replay. The app never references a tool, and the installer never includes one.
 
 **Why**:
 
@@ -141,8 +145,8 @@ The order of importance is the game, then the live loop, then simulations, then 
 ## 💾 Storage
 
 - **SQLite** holds the session index, lap summaries and settings. Lap summaries are always kept.
-- **Full telemetry** is recorded as the raw packets, compressed, one file per session. Identity data from the participants packet is stored apart from the telemetry.
-- **The current session** buffers to a temporary file, which is deleted when the next session starts unless the player keeps it.
+- **Full telemetry** is recorded as the raw packets, compressed with Zstandard, in a folder per recording holding a telemetry file and an identity file. Every name from Participants and Lobby Info goes in the identity file, which shares a recording ID with the telemetry file.
+- **The current session** is recorded into `Recordings/Unsaved`. Keeping a race moves its folder out of `Unsaved`, and what isn't kept is deleted.
 - **Memory** holds full detail only for recent laps.
 
 **Why**:
@@ -203,9 +207,14 @@ Changing anything, such as settings or recordings, needs a pairing token, and th
 
 ## ⏺️ Record and Replay
 
-The recorder writes every packet it receives to the session's file. Replay reads a file and feeds its packets through the same parser path as the UDP listener, so nothing downstream can tell replay from live. Committed recordings double as test data.
+The receiver and the recorder run from the app's start to its stop, whatever the live loop does. The recorder writes every packet it receives to the session's recording, on its own path from the receiver, so a stalled live loop and a slow disk never hold each other up. A recording closes after 30 seconds without packets, so an idle app holds no files open, and a session that carries on afterwards starts a new recording. A new session is decided once, on the receive side, and travels with every packet, so a new session ID starts a new live session and a new recording together. Replay reads a recording, makes the same session decision and feeds its packets through the same parser path as the UDP listener, so nothing downstream can tell replay from live. Committed recordings double as test data.
 
-**Why**: the game can't run in CI, and the only faithful test data is the game's own output.
+**Why**:
+
+- The game can't run in CI, and the only faithful test data is the game's own output.
+- Deciding sessions in one place means the session store and the recorder can't disagree, even when the live loop's backlog drops the packet that started a session.
+
+**Trade-off**: the live loop isn't restarted yet, so a bug that escapes it stops the app. Restarting it comes with rebuilding the live session from its recording.
 
 ---
 

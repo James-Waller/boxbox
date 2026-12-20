@@ -58,6 +58,7 @@
   --radius: 0.625rem;
   --sidebar-duration: 350ms;
   --sidebar-easing: var(--ease-in-out);
+  --running-order-width: 28rem;
   --lockup-clip-expanded: polygon(
     -4.14% 0%,
     131.26% 0%,

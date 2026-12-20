@@ -27,7 +27,18 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
             entries.Add(ToRunningOrderEntry(cars[carIndex], carIndex, report));
         }
 
-        return new RunningOrderUpdate(packet.Header.SessionUid, entries.MoveToImmutable());
+        return new RunningOrderUpdate(packet.Header.SessionUid, entries.MoveToImmutable(), ToPlayerCarIndex(packet.Header.PlayerCarIndex, cars.Length, report));
+    }
+
+    private int? ToPlayerCarIndex(byte value, int slotCount, ReportReadFailure report)
+    {
+        if (value < slotCount)
+        {
+            return value;
+        }
+
+        ReportUnknownValue("m_playerCarIndex", value, carIndex: null, report);
+        return null;
     }
 
     private RunningOrderEntry? ToRunningOrderEntry(in LapData car, int carIndex, ReportReadFailure report)

@@ -1,8 +1,13 @@
 import type { ReactElement } from "react"
 
-import { PageHeading } from "@/components/page-heading"
+import { RunningOrder } from "@/components/running-order"
 import { pitWall } from "@/lib/modes"
 
 export function PitWallPage(): ReactElement {
-  return <PageHeading title={pitWall.title} summary={pitWall.summary} />
+  return (
+    <>
+      <h1 className="sr-only">{pitWall.title}</h1>
+      <RunningOrder />
+    </>
+  )
 }

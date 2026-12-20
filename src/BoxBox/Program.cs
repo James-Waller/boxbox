@@ -1,4 +1,5 @@
 using BoxBox.Browser;
+using BoxBox.Feed;
 using BoxBox.Health;
 using BoxBox.Live;
 using BoxBox.Recording;
@@ -24,6 +25,10 @@ builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<FailureLog>();
 builder.Services.AddSingleton<LiveLoopService>();
 builder.Services.AddHostedService(services => services.GetRequiredService<LiveLoopService>());
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LiveFeed>();
+builder.Services.AddHostedService(services => services.GetRequiredService<LiveFeed>());
+builder.Services.AddSignalR().AddJsonProtocol(LiveJson.Configure);
 
 builder.Services.AddHealthChecks().AddCheck<TelemetryHealthCheck>("telemetry");
 
@@ -37,7 +42,11 @@ WebApplication app = builder.Build();
 
 app.UseStaticFiles();
 
+app.UseWhen(context => context.Request.Path.StartsWithSegments(LiveHub.Path), live => live.Use(OriginCheck.RefuseOtherSitesAsync));
+
 app.MapHealthChecks("/health", new() { ResponseWriter = HealthResponseWriter.WriteAsync });
+
+app.MapHub<LiveHub>(LiveHub.Path);
 
 app.Map("/api/{**path}", () => Results.NotFound());
 

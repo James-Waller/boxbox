@@ -83,6 +83,11 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      # The web client's types are generated from the app's, so checking they're current needs .NET too.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
       - name: Install
         id: install
         run: npm ci
@@ -103,6 +108,12 @@ jobs:
       - name: Build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
+
+      - name: Types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          npm run types
+          git diff --exit-code -- src/lib/live-message.ts || { echo "::error::live-message.ts is out of date: run npm run types in web/ and commit it"; exit 1; }
 
   site:
     runs-on: ubuntu-latest

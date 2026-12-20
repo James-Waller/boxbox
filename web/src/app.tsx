@@ -2,6 +2,7 @@ import type { ReactElement } from "react"
 import { Navigate, Route, Routes } from "react-router"
 
 import { AppSidebar } from "@/components/app-sidebar"
+import { ConnectionStatus } from "@/components/connection-status"
 import {
   SidebarInset,
   SidebarProvider,
@@ -20,12 +21,13 @@ export function App(): ReactElement {
       <SidebarProvider>
         <AppSidebar />
         <SidebarInset>
-          <header className="flex h-12 shrink-0 items-center border-b px-2">
+          <header className="flex h-12 shrink-0 items-center justify-between border-b px-2 pr-4">
             <SidebarTrigger />
+            <ConnectionStatus />
           </header>
           <div className="flex-1 p-4">
             <Routes>
-              <Route index element={<Navigate to={driving.path} replace />} />
+              <Route index element={<Navigate to={pitWall.path} replace />} />
               <Route path={driving.path} element={<DrivingPage />} />
               <Route path={pitWall.path} element={<PitWallPage />} />
               <Route path={factory.path} element={<FactoryPage />} />

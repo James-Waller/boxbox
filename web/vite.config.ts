@@ -25,7 +25,8 @@ export default defineConfig({
       allow: [searchForWorkspaceRoot(import.meta.dirname), brandDirectory],
     },
     proxy: {
-      "/api": kestrelDefaultUrl,
+      // The live hub at /api/live upgrades to a WebSocket.
+      "/api": { target: kestrelDefaultUrl, ws: true },
       "/health": kestrelDefaultUrl,
     },
   },

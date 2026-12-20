@@ -6,13 +6,18 @@ internal sealed class LiveReader(LiveFeed feed)
 
     public async Task<LiveMessage> ReadNextAsync(CancellationToken cancellationToken)
     {
-        for (LiveState state = feed.Latest; ; state = await feed.WaitForNextStateAsync(cancellationToken))
+        while (true)
         {
+            Task<LiveState> next = feed.NextState;
+            LiveState state = feed.Latest;
+
             if (LiveMessage.TryCreate(_sent, state) is { } message)
             {
                 _sent = state;
                 return message;
             }
+
+            await next.WaitAsync(cancellationToken);
         }
     }
 }

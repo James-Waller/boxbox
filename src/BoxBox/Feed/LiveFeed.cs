@@ -43,8 +43,7 @@ internal sealed class LiveFeed : BackgroundService
 
     public LiveReader CreateReader() => new(this);
 
-    public Task<LiveState> WaitForNextStateAsync(CancellationToken cancellationToken) =>
-        Volatile.Read(ref _next).Task.WaitAsync(cancellationToken);
+    public Task<LiveState> NextState => Volatile.Read(ref _next).Task;
 
     public override void Dispose()
     {

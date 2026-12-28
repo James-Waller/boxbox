@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react"
 import type {
   CarTiming,
   DriverList,
-  GameStatus,
+  ListenerStatus,
   LiveMessage,
 } from "@/lib/live-message"
 
@@ -13,7 +13,7 @@ export interface LiveState {
   connection: ConnectionState
   cars: readonly CarTiming[]
   drivers: DriverList
-  status: GameStatus | null
+  listenerStatus: ListenerStatus | null
 }
 
 type Listener = () => void
@@ -24,9 +24,9 @@ let drawn: LiveState = {
   connection: "connecting",
   cars: [],
   drivers: { playerCarIndex: null, cars: [] },
-  status: null,
+  listenerStatus: null,
 }
-let pending = drawn
+let pending: LiveState = drawn
 let isDrawScheduled = false
 
 function draw(): void {
@@ -50,7 +50,7 @@ export function applyMessage(message: LiveMessage): void {
   update({
     cars: message.snapshot.cars,
     drivers: message.drivers ?? pending.drivers,
-    status: message.status ?? pending.status,
+    listenerStatus: message.listenerStatus ?? pending.listenerStatus,
   })
 }
 

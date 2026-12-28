@@ -1,22 +1,22 @@
 import { useMemo, type ReactElement } from "react"
 
 import { RunningOrderRow } from "@/components/running-order-row"
+import { TimingHeading } from "@/components/timing-heading"
 import {
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { CarTiming } from "@/lib/live-message"
+import type { CarTiming, DriverEntry, DriverList } from "@/lib/live-message"
 import { useLive } from "@/lib/live-store"
-import { runningOrderColumnWidths } from "@/lib/running-order-columns"
+import {
+  runningOrderColumnWidths,
+  runningOrderWidth,
+} from "@/lib/running-order-columns"
 import { cn } from "@/lib/utils"
-
-const headingClassName =
-  "h-8 px-1.5 text-right font-sans text-xs font-medium tracking-wider text-muted-foreground uppercase"
-
-const cardClassName = "w-(--running-order-width) max-w-full border bg-card"
 
 function compareByPosition(car: CarTiming, other: CarTiming): number {
   return (
@@ -27,70 +27,69 @@ function compareByPosition(car: CarTiming, other: CarTiming): number {
 }
 
 export function RunningOrder(): ReactElement {
-  const cars = useLive((state) => state.cars)
-  const drivers = useLive((state) => state.drivers)
+  const cars: readonly CarTiming[] = useLive((state) => state.cars)
+  const drivers: DriverList = useLive((state) => state.drivers)
   const isConnected = useLive((state) => state.connection === "connected")
 
-  const sortedCars = useMemo(() => [...cars].sort(compareByPosition), [cars])
-  const driversByCar = useMemo(
+  const sortedCars: CarTiming[] = useMemo(
+    () => [...cars].sort(compareByPosition),
+    [cars]
+  )
+  const driversByCar: Map<number, DriverEntry> = useMemo(
     () => new Map(drivers.cars.map((driver) => [driver.carIndex, driver])),
     [drivers]
   )
 
-  if (sortedCars.length === 0) {
-    return (
-      <div
-        className={cn(
-          cardClassName,
-          "px-3 py-8 text-center text-sm text-muted-foreground"
-        )}
-      >
-        No cars on track yet. Start a session in the game and the running order
-        fills in here.
-      </div>
-    )
-  }
-
   return (
     <div
       className={cn(
-        cardClassName,
-        "transition-opacity",
+        "w-fit max-w-full border bg-card transition-opacity",
         !isConnected && "opacity-60"
       )}
     >
-      <Table className="table-fixed font-mono">
-        <colgroup className="font-mono text-sm">
+      <Table
+        className="table-fixed font-mono text-sm"
+        style={{ width: runningOrderWidth }}
+      >
+        <colgroup>
           {runningOrderColumnWidths.map((width, index) => (
             <col key={index} style={{ width }} />
           ))}
         </colgroup>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className={cn(headingClassName, "pl-3")}>
-              <span className="sr-only">Position</span>
-            </TableHead>
-            <TableHead className="p-0" />
-            <TableHead className={cn(headingClassName, "text-left")}>
-              Driver
-            </TableHead>
-            <TableHead className={headingClassName}>Interval</TableHead>
-            <TableHead className={headingClassName}>Gap</TableHead>
-            <TableHead className={headingClassName}>Last Lap</TableHead>
-            <TableHead className={cn(headingClassName, "pr-3")}>
-              <span className="sr-only">Status</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
+        {sortedCars.length > 0 && (
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TimingHeading label="Position" isLabelHidden className="pl-3" />
+              <TableHead className="h-auto p-0" />
+              <TimingHeading label="Driver" isLabelHidden />
+              <TimingHeading label="Int" meaning="Interval to the car ahead" />
+              <TimingHeading label="Gap" meaning="Gap to the leader" />
+              <TimingHeading label="Last" meaning="Last lap time" />
+              <TimingHeading label="Status" isLabelHidden className="pr-3" />
+            </TableRow>
+          </TableHeader>
+        )}
         <TableBody>
-          {sortedCars.map((car) => (
-            <RunningOrderRow
-              key={car.carIndex}
-              car={car}
-              driver={driversByCar.get(car.carIndex)}
-              isPlayer={car.carIndex === drivers.playerCarIndex}
-            />
-          ))}
+          {sortedCars.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell
+                colSpan={runningOrderColumnWidths.length}
+                className="px-3 py-8 text-center font-sans whitespace-normal text-muted-foreground"
+              >
+                No cars on track yet. Start a session in the game and the
+                running order fills in here.
+              </TableCell>
+            </TableRow>
+          ) : (
+            sortedCars.map((car) => (
+              <RunningOrderRow
+                key={car.carIndex}
+                car={car}
+                driver={driversByCar.get(car.carIndex)}
+                isPlayer={car.carIndex === drivers.playerCarIndex}
+              />
+            ))
+          )}
         </TableBody>
       </Table>
     </div>

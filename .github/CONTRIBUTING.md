@@ -208,6 +208,7 @@ C# follows the [Microsoft C# Coding Conventions](https://learn.microsoft.com/en-
 
 Web client code follows [typescript-eslint](https://typescript-eslint.io/)'s configs, React's [Rules of React](https://react.dev/reference/rules) and [Prettier](https://prettier.io/). On top of what lint checks:
 
+- Annotate a variable's type when its line doesn't make it clear, as in `let pending: LiveState = drawn`, and leave it to inference when the line does, as with a literal, a constructor or a comparison
 - Function components only, no class components
 - Props interfaces named `ComponentNameProps`
 - One component per file

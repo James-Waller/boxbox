@@ -1,12 +1,13 @@
 import type { CSSProperties, ReactElement } from "react"
 
+import { HoverPopover } from "@/components/hover-popover"
 import { StatusBadge } from "@/components/status-badge"
 import { TimingCell } from "@/components/timing-cell"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { formatGap, formatLapTime } from "@/lib/lap-time"
 import type { CarTiming, DriverEntry } from "@/lib/live-message"
 import { runningOrderColumnChars } from "@/lib/running-order-columns"
-import { chooseTeamColour } from "@/lib/team-colour"
+import { chooseTeamColour, type TeamColour } from "@/lib/team-colour"
 import { cn } from "@/lib/utils"
 
 export interface RunningOrderRowProps {
@@ -15,8 +16,8 @@ export interface RunningOrderRowProps {
   isPlayer: boolean
 }
 
-function nameDriver(car: CarTiming, driver: DriverEntry | undefined): string {
-  return driver?.name ?? `CAR ${String(driver?.raceNumber ?? car.carIndex + 1)}`
+function codeDriver(car: CarTiming, driver: DriverEntry | undefined): string {
+  return driver?.code ?? `CAR ${String(driver?.raceNumber ?? car.carIndex + 1)}`
 }
 
 export function RunningOrderRow({
@@ -24,8 +25,10 @@ export function RunningOrderRow({
   driver,
   isPlayer,
 }: RunningOrderRowProps): ReactElement {
-  const teamColour = chooseTeamColour(driver?.liveryColours ?? [])
+  const teamColour: TeamColour = chooseTeamColour(driver?.liveryColours ?? [])
   const isLeader = car.position === 1
+  const code = codeDriver(car, driver)
+  const name: string | null = driver?.name ?? null
   const isOut =
     car.resultStatus !== null &&
     car.resultStatus !== "running" &&
@@ -61,8 +64,12 @@ export function RunningOrderRow({
           }
         />
       </TableCell>
-      <TableCell className="truncate px-1.5 py-0 uppercase">
-        {nameDriver(car, driver)}
+      <TableCell className="truncate px-1.5 py-0">
+        {name === null ? (
+          code
+        ) : (
+          <HoverPopover label={name}>{code}</HoverPopover>
+        )}
       </TableCell>
       <TimingCell>
         {isLeader || car.gapToCarAheadMs === null

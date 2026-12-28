@@ -1,11 +1,7 @@
 import type { Icon } from "@phosphor-icons/react"
 import type { ReactElement } from "react"
 
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { HoverPopover } from "@/components/hover-popover"
 import { cn } from "@/lib/utils"
 
 export type Signal = "good" | "quiet" | "problem"
@@ -30,23 +26,19 @@ export function StatusIcon({
   isSpinning = false,
 }: StatusIconProps): ReactElement {
   return (
-    <Popover>
-      <PopoverTrigger
-        openOnHover
-        aria-label={label}
-        className="flex size-7 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <StatusGlyph
-          aria-hidden
-          weight="bold"
-          className={cn(
-            "size-4",
-            signalColours[signal],
-            isSpinning && "motion-safe:animate-spin"
-          )}
-        />
-      </PopoverTrigger>
-      <PopoverContent className="w-auto px-2.5 py-1.5">{label}</PopoverContent>
-    </Popover>
+    <HoverPopover
+      label={label}
+      className="flex size-7 items-center justify-center"
+    >
+      <StatusGlyph
+        aria-hidden
+        weight="bold"
+        className={cn(
+          "size-4",
+          signalColours[signal],
+          isSpinning && "motion-safe:animate-spin"
+        )}
+      />
+    </HoverPopover>
   )
 }

@@ -1,5 +1,6 @@
 export const runningOrderColumnChars = {
   position: 2,
+  driver: 6,
   interval: 7,
   gap: 10,
   lastLap: 8,
@@ -15,12 +16,14 @@ function measureColumn(chars: number, isAtEdge = false): string {
     : `calc(${String(chars)}ch + ${cellPadding})`
 }
 
-export const runningOrderColumnWidths: readonly (string | undefined)[] = [
+export const runningOrderColumnWidths: readonly string[] = [
   measureColumn(runningOrderColumnChars.position, true),
   "var(--spacing)",
-  undefined,
+  measureColumn(runningOrderColumnChars.driver),
   measureColumn(runningOrderColumnChars.interval),
   measureColumn(runningOrderColumnChars.gap),
   measureColumn(runningOrderColumnChars.lastLap),
   measureColumn(runningOrderColumnChars.status, true),
 ]
+
+export const runningOrderWidth = `calc(${runningOrderColumnWidths.join(" + ")})`

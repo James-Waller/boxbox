@@ -22,11 +22,12 @@ export function StatusBadge({
   resultStatus,
   pitStatus,
 }: StatusBadgeProps): ReactElement | null {
-  const resultLabel = resultStatus === null ? null : resultLabels[resultStatus]
+  const resultLabel: string | null =
+    resultStatus === null ? null : resultLabels[resultStatus]
   const isInPits =
     resultLabel === null &&
     (pitStatus === "inPitLane" || pitStatus === "inPitBox")
-  const label = isInPits ? "PIT" : resultLabel
+  const label: string | null = isInPits ? "PIT" : resultLabel
 
   if (label === null) {
     return null

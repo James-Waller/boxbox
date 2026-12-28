@@ -10,7 +10,7 @@ import {
 import type { ReactElement } from "react"
 
 import { StatusIcon, type Signal } from "@/components/status-icon"
-import type { GameStatus } from "@/lib/live-message"
+import type { ListenerStatus } from "@/lib/live-message"
 import { useLive, type ConnectionState } from "@/lib/live-store"
 
 interface StatusReading {
@@ -46,15 +46,7 @@ function readConnection(connection: ConnectionState): StatusReading {
   }
 }
 
-function readGame(status: GameStatus | null): StatusReading {
-  if (status === null) {
-    return {
-      icon: HourglassMediumIcon,
-      signal: "quiet",
-      label: "Waiting for BoxBox to say whether the game is sending",
-    }
-  }
-
+function readGame(status: ListenerStatus): StatusReading {
   const port = String(status.port)
 
   switch (status.listenerState) {
@@ -96,13 +88,17 @@ function readGame(status: GameStatus | null): StatusReading {
 }
 
 export function ConnectionStatus(): ReactElement {
-  const connection = useLive((state) => state.connection)
-  const status = useLive((state) => state.status)
-  const readings = [
-    readConnection(connection),
-    readGame(connection === "connected" ? status : null),
-  ]
-  const problems = readings.flatMap(({ problem }) =>
+  const connection: ConnectionState = useLive((state) => state.connection)
+  const listenerStatus: ListenerStatus | null = useLive(
+    (state) => state.listenerStatus
+  )
+  const readings: StatusReading[] = [readConnection(connection)]
+
+  if (connection === "connected" && listenerStatus !== null) {
+    readings.push(readGame(listenerStatus))
+  }
+
+  const problems: string[] = readings.flatMap(({ problem }) =>
     problem === undefined ? [] : [problem]
   )
 

@@ -62,7 +62,7 @@ function toCss(colour: Oklch, range: LightnessRange): string {
 export function chooseTeamColour(
   liveryColours: readonly RgbColour[]
 ): TeamColour {
-  const colour = liveryColours
+  const colour: Oklch | undefined = liveryColours
     .map(toOklch)
     .find(({ chroma }) => chroma >= neutralChroma)
 

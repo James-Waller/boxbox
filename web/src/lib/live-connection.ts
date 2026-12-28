@@ -1,4 +1,5 @@
 import {
+  HubConnection,
   HubConnectionBuilder,
   HubConnectionState,
   LogLevel,
@@ -15,7 +16,7 @@ function wait(delayMs: number): Promise<void> {
 }
 
 export function connectToBoxBox(): void {
-  const connection = new HubConnectionBuilder()
+  const connection: HubConnection = new HubConnectionBuilder()
     .withUrl(hubPath)
     .withAutomaticReconnect({
       nextRetryDelayInMilliseconds: () => retryDelayMs,

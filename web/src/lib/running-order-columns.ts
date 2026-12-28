@@ -1,6 +1,6 @@
 export const runningOrderColumnChars = {
   position: 2,
-  driver: 6,
+  driver: 3,
   interval: 7,
   gap: 10,
   lastLap: 8,

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactElement } from "react"
 
-import { HoverPopover } from "@/components/hover-popover"
+import { DriverCell } from "@/components/driver-cell"
 import { StatusBadge } from "@/components/status-badge"
 import { TimingCell } from "@/components/timing-cell"
 import { TableCell, TableRow } from "@/components/ui/table"
@@ -16,10 +16,6 @@ export interface RunningOrderRowProps {
   isPlayer: boolean
 }
 
-function codeDriver(car: CarTiming, driver: DriverEntry | undefined): string {
-  return driver?.code ?? `CAR ${String(driver?.raceNumber ?? car.carIndex + 1)}`
-}
-
 export function RunningOrderRow({
   car,
   driver,
@@ -27,8 +23,6 @@ export function RunningOrderRow({
 }: RunningOrderRowProps): ReactElement {
   const teamColour: TeamColour = chooseTeamColour(driver?.liveryColours ?? [])
   const isLeader = car.position === 1
-  const code = codeDriver(car, driver)
-  const name: string | null = driver?.name ?? null
   const isOut =
     car.resultStatus !== null &&
     car.resultStatus !== "running" &&
@@ -64,13 +58,7 @@ export function RunningOrderRow({
           }
         />
       </TableCell>
-      <TableCell className="truncate px-1.5 py-0">
-        {name === null ? (
-          code
-        ) : (
-          <HoverPopover label={name}>{code}</HoverPopover>
-        )}
-      </TableCell>
+      <DriverCell driver={driver} />
       <TimingCell>
         {isLeader || car.gapToCarAheadMs === null
           ? null

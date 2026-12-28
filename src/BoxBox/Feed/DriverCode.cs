@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 
 namespace BoxBox.Feed;
@@ -11,14 +10,14 @@ internal static class DriverCode
     {
         string? lastWord = name?
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Select(KeepPlainLetters)
+            .Select(KeepCasedLetters)
             .LastOrDefault(word => word.Length > 0);
 
         return lastWord?[..Math.Min(Length, lastWord.Length)].ToUpperInvariant();
     }
 
-    private static string KeepPlainLetters(string word) =>
+    private static string KeepCasedLetters(string word) =>
         string.Concat(word
             .Normalize(NormalizationForm.FormD)
-            .Where(character => char.IsLetter(character) && CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark));
+            .Where(character => char.IsUpper(character) || char.IsLower(character)));
 }

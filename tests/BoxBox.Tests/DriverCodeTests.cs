@@ -15,6 +15,7 @@ public sealed class DriverCodeTests
     [InlineData("Guanyu Zhou", "ZHO")]
     [InlineData("Alex Li", "LI")]
     [InlineData("Lando Norris #4", "NOR")]
+    [InlineData("Guanyu 周", "GUA")]
     public void CodeIsTheFirstThreeLettersOfTheLastWordInCapitals(string name, string code) =>
         Assert.Equal(code, DriverCode.FromName(name));
 
@@ -23,5 +24,6 @@ public sealed class DriverCodeTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("#4 -")]
-    public void NameWithNoLettersHasNoCode(string? name) => Assert.Null(DriverCode.FromName(name));
+    [InlineData("周冠宇")]
+    public void NameWithNoUpperOrLowerCaseLettersHasNoCode(string? name) => Assert.Null(DriverCode.FromName(name));
 }

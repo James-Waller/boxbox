@@ -6,7 +6,7 @@ namespace BoxBox.Feed;
 
 internal sealed class LiveFeed : BackgroundService
 {
-    public const int SnapshotsPerSecond = 30;
+    private const int SnapshotsPerSecond = 30;
 
     public static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(1d / SnapshotsPerSecond);
 
@@ -36,7 +36,7 @@ internal sealed class LiveFeed : BackgroundService
         _listener = listener;
         _time = time;
         _timer = new PeriodicTimer(TickInterval, time);
-        _latest = Build(previous: null);
+        _latest = Build(new LiveState(RunningOrderSnapshot.From(null), DriverList.From(null), ReadListenerStatus()));
     }
 
     public LiveState Latest => Volatile.Read(ref _latest);
@@ -73,24 +73,26 @@ internal sealed class LiveFeed : BackgroundService
         Interlocked.Exchange(ref _next, CreateNext()).SetResult(state);
     }
 
-    private LiveState Build(LiveState? previous)
+    private LiveState Build(LiveState previous)
     {
         Session? session = _store.Current;
-        bool isSameSession = previous is not null && ReferenceEquals(session, _builtFrom);
-        bool hasSameDrivers = isSameSession || (previous is not null && HasSameDrivers(session, _builtFrom));
+        bool isSameSession = ReferenceEquals(session, _builtFrom);
+        bool hasSameDrivers = isSameSession || HasSameDrivers(session, _builtFrom);
         _builtFrom = session;
 
-        GameStatus status = new(_listener.State, _listener.Port, IsReceiving());
+        ListenerStatus listenerStatus = ReadListenerStatus();
 
         return new LiveState(
-            isSameSession ? previous!.Snapshot : RunningOrderSnapshot.From(session),
-            hasSameDrivers ? previous!.Drivers : DriverList.From(session),
-            status == previous?.Status ? previous.Status : status);
+            isSameSession ? previous.Snapshot : RunningOrderSnapshot.From(session),
+            hasSameDrivers ? previous.Drivers : DriverList.From(session),
+            listenerStatus == previous.ListenerStatus ? previous.ListenerStatus : listenerStatus);
     }
 
     private static bool HasSameDrivers(Session? session, Session? other) =>
         session?.PlayerCarIndex == other?.PlayerCarIndex
         && (session?.Cars ?? []).Select(car => car.Driver).SequenceEqual((other?.Cars ?? []).Select(car => car.Driver));
+
+    private ListenerStatus ReadListenerStatus() => new(_listener.State, _listener.Port, IsReceiving());
 
     private bool IsReceiving()
     {

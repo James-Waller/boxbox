@@ -8,6 +8,8 @@ internal sealed record DriverList(int? PlayerCarIndex, IReadOnlyList<DriverEntry
         new(
             session?.PlayerCarIndex,
             [.. (session?.Cars ?? [])
-                .Where(car => car.Driver is not null)
-                .Select(car => new DriverEntry(car.CarIndex, car.Driver!.Name, car.Driver.RaceNumber, car.Driver.LiveryColours))]);
+                .Select(car => car.Driver is { } driver
+                    ? new DriverEntry(car.CarIndex, driver.Name, DriverCode.FromName(driver.Name), driver.RaceNumber, driver.LiveryColours)
+                    : null)
+                .OfType<DriverEntry>()]);
 }

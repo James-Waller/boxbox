@@ -14,7 +14,7 @@ export type TelemetryListenerState =
 export interface LiveMessage {
   snapshot: RunningOrderSnapshot
   drivers: DriverList | null
-  status: GameStatus | null
+  listenerStatus: ListenerStatus | null
 }
 export interface RunningOrderSnapshot {
   cars: CarTiming[]
@@ -35,6 +35,7 @@ export interface DriverList {
 export interface DriverEntry {
   carIndex: number
   name: string | null
+  code: string | null
   raceNumber: number | null
   liveryColours: RgbColour[]
 }
@@ -43,7 +44,7 @@ export interface RgbColour {
   green: number
   blue: number
 }
-export interface GameStatus {
+export interface ListenerStatus {
   listenerState: TelemetryListenerState
   port: number
   isReceiving: boolean

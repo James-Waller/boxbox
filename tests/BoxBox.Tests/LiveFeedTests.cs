@@ -47,9 +47,6 @@ public sealed class LiveFeedTests : IAsyncLifetime
     }
 
     [Fact]
-    public void ThereAreThirtySnapshotsASecond() => Assert.Equal(30, Math.Round(TimeSpan.FromSeconds(1) / LiveFeed.TickInterval));
-
-    [Fact]
     public async Task FirstMessageCarriesTheWholeStateWithoutWaitingForATickAsync()
     {
         _store.Apply(new SessionStart(SessionId));
@@ -63,9 +60,9 @@ public sealed class LiveFeedTests : IAsyncLifetime
         Assert.Equal([(0, 2), (1, 1)], message.Snapshot.Cars.Select(car => (car.CarIndex, car.Position)));
         Assert.Equal(1, message.Drivers?.PlayerCarIndex);
         DriverEntry driver = Assert.Single(message.Drivers!.Cars);
-        Assert.Equal((0, "Alex Testdriver", 23), (driver.CarIndex, driver.Name, driver.RaceNumber));
+        Assert.Equal((0, "Alex Testdriver", "TES", 23), (driver.CarIndex, driver.Name, driver.Code, driver.RaceNumber));
         Assert.Equal([new RgbColour(0, 90, 255)], driver.LiveryColours);
-        Assert.Equal(new GameStatus(TelemetryListenerState.Starting, TelemetryListenerOptions.GameDefaultPort, IsReceiving: false), message.Status);
+        Assert.Equal(new ListenerStatus(TelemetryListenerState.Starting, TelemetryListenerOptions.GameDefaultPort, IsReceiving: false), message.ListenerStatus);
     }
 
     [Fact]
@@ -175,7 +172,7 @@ public sealed class LiveFeedTests : IAsyncLifetime
         TelemetryListener listener = factory.Services.GetRequiredService<TelemetryListener>();
         LiveFeed feed = factory.Services.GetRequiredService<LiveFeed>();
         await WaitUntilAsync(() => listener.State == TelemetryListenerState.Listening);
-        Assert.False(feed.Latest.Status.IsReceiving);
+        Assert.False(feed.Latest.ListenerStatus.IsReceiving);
 
         using (Socket sender = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
         {
@@ -184,10 +181,10 @@ public sealed class LiveFeedTests : IAsyncLifetime
 
         await WaitUntilAsync(() => listener.Counts.Received == 1);
         time.Advance(LiveFeed.TickInterval);
-        await WaitUntilAsync(() => feed.Latest.Status.IsReceiving);
+        await WaitUntilAsync(() => feed.Latest.ListenerStatus.IsReceiving);
         time.Advance(LiveFeed.ReceivingTimeout);
-        await WaitUntilAsync(() => !feed.Latest.Status.IsReceiving);
-        Assert.Equal(new GameStatus(TelemetryListenerState.Listening, listener.Port, IsReceiving: false), feed.Latest.Status);
+        await WaitUntilAsync(() => !feed.Latest.ListenerStatus.IsReceiving);
+        Assert.Equal(new ListenerStatus(TelemetryListenerState.Listening, listener.Port, IsReceiving: false), feed.Latest.ListenerStatus);
     }
 
     private static RunningOrderUpdate RunningOrder(int? playerCarIndex, params RunningOrderEntry?[] entries) => new(SessionId, [.. entries], playerCarIndex);

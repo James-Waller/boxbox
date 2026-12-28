@@ -40,8 +40,9 @@ public sealed class LiveHubTests
         JsonElement drivers = message.GetProperty("drivers");
         Assert.Equal(0, drivers.GetProperty("playerCarIndex").GetInt32());
         Assert.Equal("Alex Testdriver", drivers.GetProperty("cars")[0].GetProperty("name").GetString());
+        Assert.Equal("TES", drivers.GetProperty("cars")[0].GetProperty("code").GetString());
         Assert.Equal(90, drivers.GetProperty("cars")[0].GetProperty("liveryColours")[0].GetProperty("green").GetInt32());
-        Assert.Equal(JsonValueKind.Object, message.GetProperty("status").ValueKind);
+        Assert.Equal(JsonValueKind.Object, message.GetProperty("listenerStatus").ValueKind);
     }
 
     [Fact]

@@ -71,13 +71,16 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
 
     private Timing ToTiming(in LapData car, int carIndex, ReportReadFailure report) =>
         new(
-            GapToCarAheadMs: NullIfZero(CombineSplitTimeMs(car.DeltaToCarInFrontMsPart, car.DeltaToCarInFrontMinutesPart)),
-            GapToLeaderMs: NullIfZero(CombineSplitTimeMs(car.DeltaToRaceLeaderMsPart, car.DeltaToRaceLeaderMinutesPart)),
+            GapToCarAheadMs: ToGapMs(car.DeltaToCarInFrontMsPart, car.DeltaToCarInFrontMinutesPart),
+            GapToLeaderMs: ToGapMs(car.DeltaToRaceLeaderMsPart, car.DeltaToRaceLeaderMinutesPart),
             LastLapTimeMs: car.LastLapTimeInMs == 0 ? null : ToTimeMs(car.LastLapTimeInMs, "m_lastLapTimeInMS", carIndex, report));
 
-    private static int CombineSplitTimeMs(ushort msPart, byte minutesPart) => (minutesPart * MillisecondsPerMinute) + msPart;
+    private static int? ToGapMs(ushort msPart, byte minutesPart) =>
+        IsWrappedNegative(msPart) || (msPart == 0 && minutesPart == 0) ? null : CombineSplitTimeMs(msPart, minutesPart);
 
-    private static int? NullIfZero(int value) => value == 0 ? null : value;
+    private static bool IsWrappedNegative(ushort msPart) => msPart >= MillisecondsPerMinute;
+
+    private static int CombineSplitTimeMs(ushort msPart, byte minutesPart) => (minutesPart * MillisecondsPerMinute) + msPart;
 
     private PitStatus? ToPitStatus(byte value, int carIndex, ReportReadFailure report)
     {

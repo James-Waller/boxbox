@@ -5,6 +5,8 @@ namespace BoxBox.Domain.Models;
 
 public sealed record Session(ulong SessionId, ImmutableArray<Car> Cars)
 {
+    public int? PlayerCarIndex { get; init; }
+
     public static Session Start(ulong sessionId) => new(sessionId, []);
 
     public Session Apply(SessionUpdate update)

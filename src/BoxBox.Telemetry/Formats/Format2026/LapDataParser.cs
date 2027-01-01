@@ -11,6 +11,8 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
 
     private const int MillisecondsPerMinute = 60 * MillisecondsPerSecond;
 
+    private const int MillisecondsPartRange = ushort.MaxValue + 1;
+
     private const byte ResultStatusInvalid = 0;
 
     private const byte ResultStatusInactive = 1;
@@ -27,7 +29,18 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
             entries.Add(ToRunningOrderEntry(cars[carIndex], carIndex, report));
         }
 
-        return new RunningOrderUpdate(packet.Header.SessionUid, entries.MoveToImmutable());
+        return new RunningOrderUpdate(packet.Header.SessionUid, entries.MoveToImmutable(), ToPlayerCarIndex(packet.Header.PlayerCarIndex, cars.Length, report));
+    }
+
+    private int? ToPlayerCarIndex(byte value, int slotCount, ReportReadFailure report)
+    {
+        if (value < slotCount)
+        {
+            return value;
+        }
+
+        ReportUnknownValue("m_playerCarIndex", value, carIndex: null, report);
+        return null;
     }
 
     private RunningOrderEntry? ToRunningOrderEntry(in LapData car, int carIndex, ReportReadFailure report)
@@ -60,13 +73,19 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
 
     private Timing ToTiming(in LapData car, int carIndex, ReportReadFailure report) =>
         new(
-            GapToCarAheadMs: NullIfZero(CombineSplitTimeMs(car.DeltaToCarInFrontMsPart, car.DeltaToCarInFrontMinutesPart)),
-            GapToLeaderMs: NullIfZero(CombineSplitTimeMs(car.DeltaToRaceLeaderMsPart, car.DeltaToRaceLeaderMinutesPart)),
+            GapToCarAheadMs: ToGapMs(car.DeltaToCarInFrontMsPart, car.DeltaToCarInFrontMinutesPart),
+            GapToLeaderMs: ToGapMs(car.DeltaToRaceLeaderMsPart, car.DeltaToRaceLeaderMinutesPart),
             LastLapTimeMs: car.LastLapTimeInMs == 0 ? null : ToTimeMs(car.LastLapTimeInMs, "m_lastLapTimeInMS", carIndex, report));
 
-    private static int CombineSplitTimeMs(ushort msPart, byte minutesPart) => (minutesPart * MillisecondsPerMinute) + msPart;
+    private static int? ToGapMs(ushort msPart, byte minutesPart) =>
+        msPart switch
+        {
+            >= MillisecondsPerMinute => msPart - MillisecondsPartRange,
+            0 when minutesPart == 0 => null,
+            _ => CombineSplitTimeMs(msPart, minutesPart),
+        };
 
-    private static int? NullIfZero(int value) => value == 0 ? null : value;
+    private static int CombineSplitTimeMs(ushort msPart, byte minutesPart) => (minutesPart * MillisecondsPerMinute) + msPart;
 
     private PitStatus? ToPitStatus(byte value, int carIndex, ReportReadFailure report)
     {

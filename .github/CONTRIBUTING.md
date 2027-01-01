@@ -37,6 +37,7 @@ npm run build
 ```
 
 - The app serves the built client, so run `npm run build` before starting the app to see it.
+- `npm run types` regenerates [live-message.ts](../web/src/lib/live-message.ts), the web client's types for what the app's live hub sends, from the C# types through [BoxBox.Schema](../tools/BoxBox.Schema). Run it after changing anything the hub sends, and commit the result: CI fails if it's out of date. It needs the .NET SDK too.
 - `npm run dev` starts a dev server with hot reload. It forwards `/api` and `/health` to the app, so start the app in a second terminal.
 
 ### Installer
@@ -207,6 +208,7 @@ C# follows the [Microsoft C# Coding Conventions](https://learn.microsoft.com/en-
 
 Web client code follows [typescript-eslint](https://typescript-eslint.io/)'s configs, React's [Rules of React](https://react.dev/reference/rules) and [Prettier](https://prettier.io/). On top of what lint checks:
 
+- Annotate a variable's type when its line doesn't make it clear, as in `let pending: LiveState = drawn`, and leave it to inference when the line does, as with a literal, a constructor or a comparison
 - Function components only, no class components
 - Props interfaces named `ComponentNameProps`
 - One component per file

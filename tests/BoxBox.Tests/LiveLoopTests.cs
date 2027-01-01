@@ -149,7 +149,7 @@ public sealed class LiveLoopTests
             store,
             new FailureLog(logs.CreateLogger<FailureLog>()),
             logs.CreateLogger<LiveLoopService>());
-        Driver driver = new("Alex Testdriver", null, null, null, IsAiControlled: false, IsTelemetryVisible: true);
+        Driver driver = new("Alex Testdriver", null, [], null, IsAiControlled: false, IsTelemetryVisible: true);
 
         await liveLoop.ApplyChangesAsync(YieldEachAsync(new SessionStart(LiveSessionUid), new FailingUpdate(LiveSessionUid), new DriversUpdate(LiveSessionUid, [driver])));
 

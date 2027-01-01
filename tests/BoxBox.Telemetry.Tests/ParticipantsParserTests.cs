@@ -36,7 +36,7 @@ public sealed class ParticipantsParserTests
             new Driver(
                 Name: "Alex Testdriver",
                 TeamName: "McLaren",
-                LiveryColour: new RgbColour(255, 128, 0),
+                LiveryColours: [new RgbColour(255, 128, 0), new RgbColour(10, 20, 30)],
                 RaceNumber: 81,
                 IsAiControlled: false,
                 IsTelemetryVisible: true),
@@ -127,24 +127,26 @@ public sealed class ParticipantsParserTests
     }
 
     [Fact]
-    public void NoLiveryColoursMeansNoLiveryColour()
+    public void NoLiveryColoursMeansAnEmptyList()
     {
         DriversUpdate update = Parse(new HeaderFields(), numActiveCars: 1, new ParticipantFields { NumColours = 0, LiveryColours = [new(1, 2, 3)] });
 
-        Assert.Null(update.Drivers[0]!.LiveryColour);
+        Assert.Empty(update.Drivers[0]!.LiveryColours);
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(4)]
-    [InlineData(7)]
-    public void LiveryColourIsTheFirstColourWheneverThereIsOne(byte numColours)
+    [InlineData(1, 1)]
+    [InlineData(3, 3)]
+    [InlineData(4, 4)]
+    [InlineData(7, 4)]
+    public void EveryValidLiveryColourIsReadInOrder(byte numColours, int expectedCount)
     {
-        ParticipantFields participant = new() { NumColours = numColours, LiveryColours = [new(1, 2, 3), new(4, 5, 6)] };
+        RgbColour[] colours = [new(1, 2, 3), new(4, 5, 6), new(7, 8, 9), new(10, 11, 12)];
+        ParticipantFields participant = new() { NumColours = numColours, LiveryColours = [.. colours.Select(colour => new LiveryColourFields(colour.Red, colour.Green, colour.Blue))] };
 
         DriversUpdate update = Parse(new HeaderFields(), numActiveCars: 1, participant);
 
-        Assert.Equal(new RgbColour(1, 2, 3), update.Drivers[0]!.LiveryColour);
+        Assert.Equal(colours.Take(expectedCount), update.Drivers[0]!.LiveryColours);
     }
 
     [Fact]

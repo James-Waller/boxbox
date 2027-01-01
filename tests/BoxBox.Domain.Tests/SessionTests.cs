@@ -19,7 +19,7 @@ public sealed class SessionTests
     private static readonly Driver s_driver = new(
         Name: "Alex Testdriver",
         TeamName: "Williams",
-        LiveryColour: new RgbColour(0, 90, 255),
+        LiveryColours: [new RgbColour(0, 90, 255)],
         RaceNumber: 23,
         IsAiControlled: false,
         IsTelemetryVisible: true);
@@ -47,6 +47,24 @@ public sealed class SessionTests
         Assert.Equal(s_entry.Timing, car.Timing);
         Assert.Equal(s_entry.Penalties, car.Penalties);
         Assert.Null(car.Driver);
+    }
+
+    [Fact]
+    public void RunningOrderUpdateSetsThePlayersCar()
+    {
+        Session session = Session.Start(SessionId).Apply(new RunningOrderUpdate(SessionId, [s_entry, s_entry], PlayerCarIndex: 1));
+
+        Assert.Equal(1, session.PlayerCarIndex);
+    }
+
+    [Fact]
+    public void DriversUpdateLeavesThePlayersCarAlone()
+    {
+        Session withPlayer = Session.Start(SessionId).Apply(new RunningOrderUpdate(SessionId, [s_entry], PlayerCarIndex: 0));
+
+        Session session = withPlayer.Apply(Drivers(s_driver));
+
+        Assert.Equal(0, session.PlayerCarIndex);
     }
 
     [Fact]
@@ -168,7 +186,7 @@ public sealed class SessionTests
         Assert.Throws<ArgumentException>(() => session.Apply(Drivers([.. Enumerable.Repeat(s_driver, slotCount)])));
     }
 
-    private static RunningOrderUpdate RunningOrder(params RunningOrderEntry?[] entries) => new(SessionId, [.. entries]);
+    private static RunningOrderUpdate RunningOrder(params RunningOrderEntry?[] entries) => new(SessionId, [.. entries], PlayerCarIndex: null);
 
     private static DriversUpdate Drivers(params Driver?[] drivers) => new(SessionId, [.. drivers]);
 

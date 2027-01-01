@@ -34,5 +34,7 @@ export function formatLapTime(timeMs: number, maxChars: number): string {
 }
 
 export function formatGap(gapMs: number, maxChars: number): string {
-  return formatTime(gapMs, "+", false, maxChars)
+  return gapMs < 0
+    ? formatTime(-gapMs, "-", false, maxChars)
+    : formatTime(gapMs, "+", false, maxChars)
 }

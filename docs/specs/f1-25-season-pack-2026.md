@@ -831,7 +831,7 @@ Position of each car at the start of each lap, for building a position chart. Ma
 
 **Split times.** Sector times and both deltas in `LapData`, and all three sector times in `LapHistoryData`, are split into a `uint16` milliseconds part and a `uint8` whole minutes part. Combine as `minutes * 60000 + ms`.
 
-**Negative deltas.** The game wraps a small negative delta in the milliseconds part rather than sending a negative number, so a milliseconds part of 60000 or more is really a negative delta: 65486 means -50 ms. BoxBox treats it as no gap, for the car ahead and the leader.
+**Negative deltas.** The game wraps a small negative delta in the milliseconds part rather than sending a negative number, so a milliseconds part of 60000 or more is really a negative delta: subtract 65536 from it, so 65486 means -50 ms, and ignore the minutes part. Real deltas keep the milliseconds part under 60000, so it can't simply be read as a signed `int16`. This applies to the gaps to the car ahead and to the leader.
 
 **Best lap times.** Not in `LapData` at all. Session history gives best lap and best sector *lap numbers*, with the times in `m_lapHistoryData`, so every best time is a lookup in that car's history rather than a value to read. Final classification gives `m_bestLapTimeInMS`, once, at race end.
 

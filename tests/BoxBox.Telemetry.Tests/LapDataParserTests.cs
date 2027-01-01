@@ -97,10 +97,11 @@ public sealed class LapDataParserTests
     }
 
     [Theory]
-    [InlineData(65_486, 0)]
-    [InlineData(65_486, 255)]
-    [InlineData(60_000, 0)]
-    public void WrappedNegativeGapsAreNoGap(int msPart, int minutesPart)
+    [InlineData(65_486, 0, -50)]
+    [InlineData(65_486, 255, -50)]
+    [InlineData(65_535, 0, -1)]
+    [InlineData(60_000, 0, -5_536)]
+    public void WrappedGapsAreNegative(int msPart, int minutesPart, int gapMs)
     {
         RunningOrderUpdate update = Parse(new LapDataFields
         {
@@ -110,7 +111,7 @@ public sealed class LapDataParserTests
             DeltaToRaceLeaderMinutesPart = (byte)minutesPart,
         });
 
-        Assert.Equal(new Timing(GapToCarAheadMs: null, GapToLeaderMs: null, LastLapTimeMs: null), update.Entries[0]!.Timing);
+        Assert.Equal(new Timing(GapToCarAheadMs: gapMs, GapToLeaderMs: gapMs, LastLapTimeMs: null), update.Entries[0]!.Timing);
     }
 
     [Theory]

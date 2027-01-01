@@ -11,6 +11,8 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
 
     private const int MillisecondsPerMinute = 60 * MillisecondsPerSecond;
 
+    private const int MillisecondsPartRange = ushort.MaxValue + 1;
+
     private const byte ResultStatusInvalid = 0;
 
     private const byte ResultStatusInactive = 1;
@@ -76,9 +78,12 @@ internal sealed class LapDataParser : PacketParser<PacketLapData>
             LastLapTimeMs: car.LastLapTimeInMs == 0 ? null : ToTimeMs(car.LastLapTimeInMs, "m_lastLapTimeInMS", carIndex, report));
 
     private static int? ToGapMs(ushort msPart, byte minutesPart) =>
-        IsWrappedNegative(msPart) || (msPart == 0 && minutesPart == 0) ? null : CombineSplitTimeMs(msPart, minutesPart);
-
-    private static bool IsWrappedNegative(ushort msPart) => msPart >= MillisecondsPerMinute;
+        msPart switch
+        {
+            >= MillisecondsPerMinute => msPart - MillisecondsPartRange,
+            0 when minutesPart == 0 => null,
+            _ => CombineSplitTimeMs(msPart, minutesPart),
+        };
 
     private static int CombineSplitTimeMs(ushort msPart, byte minutesPart) => (minutesPart * MillisecondsPerMinute) + msPart;
 
